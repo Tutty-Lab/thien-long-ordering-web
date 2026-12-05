@@ -1,0 +1,36 @@
+{
+  "task_id": "DOCS-TL-20261201",
+  "date": "2026-12-01",
+  "kind": "documentation-only",
+  "status": "DRAFT",
+  "checks": {
+    "utf8": "pass",
+    "index_links": "pass",
+    "cleanup": "not performed",
+    "task_ids": "pass",
+    "application_tests": "not rerun: documentation only",
+    "feature_coverage": "F01-F18 complete",
+    "approved_artifacts": "not modified",
+    "database": "not accessed"
+  },
+  "documents": [
+    {
+      "path": "DOCUMENTATION.md",
+      "sha256": "878e7dfaf0a097b78154a99d6575a9a60efad8385144821eff6408ab98f290fd",
+      "lines": 15,
+      "utf8": "pass"
+    },
+    {
+      "path": "docs\\25-harness-reference-v1.md",
+      "sha256": "492f5d182c29c6b02b8cf97dd743439e051f980059faaa200ec785e9b1ec655f",
+      "lines": 232,
+      "utf8": "pass"
+    },
+    {
+      "path": "ordering-web\\docs\\TECHNICAL-FEATURES-v1.md",
+      "sha256": "39a7d188255e2d35aa28ccef936bcbb2d05f3f267f5f91052874296d185e5821",
+      "lines": 399,
+      "utf8": "pass"
+    }
+  ]
+}

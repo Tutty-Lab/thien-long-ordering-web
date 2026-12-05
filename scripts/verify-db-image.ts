@@ -1,20 +1,22 @@
-import {loadEnv} from 'vite';
-import {neon} from '@neondatabase/serverless';
+import {existsSync} from 'node:fs';
+import mysql from 'mysql2/promise';
 import sharp from 'sharp';
 import {randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {normalizeImage} from '../server/image.js';
-const url=loadEnv('development',process.cwd(),'').DATABASE_URL;
+if(existsSync('.env.development.local'))process.loadEnvFile('.env.development.local');
+const url=process.env.DATABASE_URL;
 if(!url)throw Error('DATABASE_URL required');
-const sql=neon(url),id='image-check-'+randomUUID();
+const pool=mysql.createPool({uri:url,allowPublicKeyRetrieval:true});
+const id='image-check-'+randomUUID();
 const png=await sharp({create:{width:4,height:4,channels:3,background:'#cc3300'}}).png().toBuffer();
 const image=await normalizeImage('data:image/png;base64,'+png.toString('base64'));
-// Atomic transient row: never visible to other sessions; no persistent test data.
-const results=await sql.transaction([
- sql`INSERT INTO menu_items(id,name,category,image,price_cents,available) VALUES(${id},'Image verification','Verification',${image},100,false) RETURNING id`,
- sql`SELECT image FROM menu_items WHERE id=${id}`,
- sql`DELETE FROM menu_items WHERE id=${id} RETURNING id`
-]);
-assert.equal(results[1][0]?.image,image);assert.equal(results[2][0]?.id,id);
-assert.equal((await sql`SELECT id FROM menu_items WHERE id=${id}`).length,0);
-console.log(JSON.stringify({task_id:'ADMIN-IMAGE-05',database_image_roundtrip:'PASS',stored_format:'WebP Base64 in PostgreSQL text',persistent_test_rows:0}));
+// Transient row: inserted, read back, then deleted. No persistent test data remains.
+await pool.query('INSERT INTO menu_items(id,name,category,description,image,price_cents,available) VALUES(?,?,?,?,?,?,0)',[id,'Image verification','Verification','',image,100]);
+const [rows]=await pool.query('SELECT image FROM menu_items WHERE id=?',[id]) as [any[],unknown];
+await pool.query('DELETE FROM menu_items WHERE id=?',[id]);
+const [after]=await pool.query('SELECT id FROM menu_items WHERE id=?',[id]) as [any[],unknown];
+assert.equal(rows[0]?.image,image);
+assert.equal(after.length,0);
+await pool.end();
+console.log(JSON.stringify({task_id:'ADMIN-IMAGE-05',database_image_roundtrip:'PASS',stored_format:'WebP Base64 in MySQL MEDIUMTEXT',persistent_test_rows:0}));

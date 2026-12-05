@@ -1,0 +1,26 @@
+{
+  "task_id": "TL-MIGRATION-01",
+  "date": "2026-11-30",
+  "specification": "FEATURE-MIGRATION.md",
+  "scope": "Initial standalone restaurant homepage and integration with existing ordering and admin",
+  "routes": {"home": "/", "ordering": "/menu", "legacy_menu": "/speisekarte/", "admin": "/admin"},
+  "source": "https://thienlongparadies.de/",
+  "assets": "Four public restaurant images copied into public/restaurant; no WordPress image dependency",
+  "checks": {
+    "build": "passed",
+    "existing_tests": {"passed": 22, "failed": 0},
+    "browser": "Playwright CLI with Edge; isolated local test session",
+    "horizontal_overflow": {"320": false, "390": false, "540": false, "768": false, "1181": false, "1440": false},
+    "images_loaded": 4,
+    "german_switch": "Verified German headline after selecting DE",
+    "ordering_route": "Mounted existing storefront; API round trip not verified",
+    "visual_inspection": "output/playwright/restaurant-home-mobile.png"
+  },
+  "limitations": [
+    "This does not complete the WordPress and GloriaFood replacement",
+    "Legal content, old URL redirects and new processing/privacy disclosures remain to be completed",
+    "Actual menu, modifiers, category schedules and live promotion rules still require source configuration",
+    "No production migrations, orders, deployments or pushes performed",
+    "Existing uncommitted promotion changes preserved"
+  ]
+}

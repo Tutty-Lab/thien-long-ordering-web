@@ -1,0 +1,32 @@
+{
+  "task_id": "ARCH-CLEANUP-20261201",
+  "recorded_at_utc": "2026-12-01T03:21:51.3607259+00:00",
+  "specification": "docs/architecture-and-cleanup-audit-20261201.md",
+  "acceptance": "Remove the retired ordering-web directory after verifying it contains only empty directories. Preserve existing files.",
+  "result": "removed",
+  "target": "D:\\Tuttylab\\ThienLongRestaurant\\ordering-web",
+  "before": {
+    "directories": [
+      "D:\\Tuttylab\\ThienLongRestaurant\\ordering-web\\evidence",
+      "D:\\Tuttylab\\ThienLongRestaurant\\ordering-web\\shared"
+    ],
+    "files": 0,
+    "bytes": 0
+  },
+  "removed_directories": [
+    "D:\\Tuttylab\\ThienLongRestaurant\\ordering-web\\evidence",
+    "D:\\Tuttylab\\ThienLongRestaurant\\ordering-web\\shared",
+    "D:\\Tuttylab\\ThienLongRestaurant\\ordering-web"
+  ],
+  "removed_files": 0,
+  "removed_bytes": 0,
+  "retained_evidence": [
+    "D:\\Tuttylab\\ThienLongRestaurant\\thienlong_backend\\evidence\\cleanup-candidate-snapshot-20261201.json",
+    "D:\\Tuttylab\\ThienLongRestaurant\\thienlong_backend\\evidence\\cleanup-result-20261201.json"
+  ],
+  "verification": {
+    "target_exists": false,
+    "backend_exists": true,
+    "frontend_exists": true
+  }
+}

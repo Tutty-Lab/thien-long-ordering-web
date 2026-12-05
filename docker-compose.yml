@@ -1,0 +1,21 @@
+services:
+  mysql:
+    image: mysql:8.4
+    ports:
+      - "127.0.0.1:3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root_dev_only
+      MYSQL_DATABASE: thienlong
+      MYSQL_USER: thienlong
+      MYSQL_PASSWORD: thienlong_dev_only
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot_dev_only"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - tl-mysql:/var/lib/mysql
+volumes:
+  tl-mysql:
+    external: true
+    name: ${MYSQL_VOLUME_NAME:-ordering-web_tl-mysql}

@@ -1,0 +1,62 @@
+[
+  {
+    "target": "http://127.0.0.1:5174",
+    "action": "menu",
+    "status": 200,
+    "properties": [
+      "Length",
+      "LongLength",
+      "Rank",
+      "SyncRoot",
+      "IsReadOnly",
+      "IsFixedSize",
+      "IsSynchronized",
+      "Count"
+    ],
+    "count": 6,
+    "sha256": "C0584FE16646F852E23378F61D9AA94C6220CE71035C4C73C51111DD96D7C8B8"
+  },
+  {
+    "target": "http://127.0.0.1:5174",
+    "action": "restaurant",
+    "status": 200,
+    "properties": [
+      "name",
+      "address",
+      "phone",
+      "preparation_minutes"
+    ],
+    "count": 1,
+    "sha256": "A8EEAD01FCC4D5E332AEE595B9C751848FEB2C6730B7BC018B8A90F6A7943759"
+  },
+  {
+    "target": "https://thien-long-ordering-web.vercel.app",
+    "action": "menu",
+    "status": 200,
+    "properties": [
+      "Length",
+      "LongLength",
+      "Rank",
+      "SyncRoot",
+      "IsReadOnly",
+      "IsFixedSize",
+      "IsSynchronized",
+      "Count"
+    ],
+    "count": 6,
+    "sha256": "C0584FE16646F852E23378F61D9AA94C6220CE71035C4C73C51111DD96D7C8B8"
+  },
+  {
+    "target": "https://thien-long-ordering-web.vercel.app",
+    "action": "restaurant",
+    "status": 200,
+    "properties": [
+      "name",
+      "address",
+      "phone",
+      "preparation_minutes"
+    ],
+    "count": 1,
+    "sha256": "A8EEAD01FCC4D5E332AEE595B9C751848FEB2C6730B7BC018B8A90F6A7943759"
+  }
+]

@@ -5,3 +5,28 @@ export const menuInput=z.object({id:z.string().min(1).max(60),name:z.string().tr
 export const restaurantInput=z.object({name:z.string().trim().min(2).max(120),address:z.string().trim().min(3).max(300),phone:z.string().max(40),preparation_minutes:z.number().int().min(5).max(180)});
 
 export const availabilityInput=z.object({id:z.string().min(1).max(60),available:z.boolean()}).strict();
+
+const timeString=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/,'Time must be HH:MM');
+export const promotionInput=z.object({
+ id:z.string().min(1).max(60),
+ name:z.string().trim().min(2).max(60),
+ description:z.string().max(200).default(''),
+ type:z.enum(['cart_percent','item_percent','cart_amount','free_delivery','bogo','free_item']),
+ percent:z.number().int().min(0).max(100),
+ amount_cents:z.number().int().min(0).max(1000000),
+ min_order_cents:z.number().int().min(0).max(1000000),
+ orderMode:z.enum(['any','pickup','delivery']),
+ customer:z.enum(['any','new','returning']),
+ oncePerCustomer:z.boolean(),
+ exclusive:z.boolean(),
+ display:z.enum(['always','limited','coupon_only']),
+ days:z.array(z.number().int().min(0).max(6)).max(7),
+ fromTime:timeString,
+ toTime:timeString,
+ coupon:z.string().trim().max(40),
+ active:z.boolean(),
+}).refine(x=>!(x.type==='cart_percent'||x.type==='item_percent')||(x.percent>=1&&x.percent<=100),'Percent must be 1–100')
+  .refine(x=>x.type!=='cart_amount'||x.amount_cents>=1,'Discount amount required')
+  .refine(x=>x.display!=='limited'||x.days.length>=1,'Select at least one day')
+  .refine(x=>x.display!=='limited'||x.fromTime<x.toTime,'End time must be after start time')
+  .refine(x=>x.display!=='coupon_only'||x.coupon.length>=1,'Coupon code required');

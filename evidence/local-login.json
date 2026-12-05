@@ -1,0 +1,13 @@
+{
+  "task_id": "LOCAL-LOGIN-01",
+  "login_status": 200,
+  "session": {
+    "authenticated": true
+  },
+  "orders_status": 200,
+  "orders_count": 3,
+  "build": "PASS",
+  "unit_tests_passed": 12,
+  "production_credentials_changed": false,
+  "business_data_writes": 0
+}

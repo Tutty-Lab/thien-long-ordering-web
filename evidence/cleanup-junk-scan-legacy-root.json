@@ -1,0 +1,23 @@
+{
+  "task_id": "ARCH-CLEANUP-20261201",
+  "recorded_at_utc": "2026-12-01T03:08:29.5828676+00:00",
+  "status": "blocked",
+  "scope": "junk-file-and-python-cache-scan",
+  "result": {
+    "junk_files": [],
+    "cache_directories": [],
+    "deletable_count": 0
+  },
+  "preserve": [
+    "ordering-web/evidence/*",
+    "docs/*",
+    "source",
+    "migration",
+    "schema",
+    "lockfile",
+    "runtime config",
+    ".env*"
+  ],
+  "note": "No Python files, Python caches, temporary files, logs, editor swap files, or known test-output caches found outside ignored dependency trees. Evidence files retained as audit records.",
+  "blocker": "Concurrent restructuring changes workspace layout during inspection. Artifact deletion remains deferred."
+}

@@ -1,0 +1,155 @@
+{
+  "task_id": "ARCH-CLEANUP-20261201",
+  "recorded_at_utc": "2026-12-01T02:53:33.5726558+00:00",
+  "specification": {
+    "path": "docs/architecture-and-cleanup-audit-20261201.md",
+    "sha256": "25f8c960b06757517c1aff5ddf8ec36894611f786eadc1790a883c52db475dcd",
+    "acceptance_section": "Tiêu chí xóa"
+  },
+  "workspace": "D:\\Tuttylab\\ThienLongRestaurant",
+  "status": "blocked",
+  "blocker": {
+    "code": "workspace_layout_changed_during_preflight",
+    "owner": "Product Owner",
+    "initial_layout": "ordering-web contained api, db, scripts, server, src, tests and had no backend or frontend directories in the first directory listing.",
+    "evidence": "Subsequent Git status showed new backend and frontend trees plus numerous tracked path removals, including build configuration and entry points. Cleanup has not established which dependency tree the new layout needs.",
+    "required_resolution": "Confirm the frontend/backend reorganization is complete and provide the authoritative cleanup scope for that layout."
+  },
+  "before": {
+    "snapshot": "ordering-web/evidence/cleanup-candidate-snapshot-20261201.json",
+    "sha256": "3d3cde61d0e6070dac999448616475bf8db35f28f9f0af69061018ca56ad27b4",
+    "node_modules_file_count": 16787,
+    "node_modules_bytes": 202696252,
+    "correction": "The preliminary JSON queried the five alternative paths relative to the parent by mistake. A direct workspace check independently found those five paths absent under ordering-web before the blocker and the follow-up below checked the correct paths again."
+  },
+  "follow_up": {
+    "candidates": [
+      {
+        "path": "ordering-web/node_modules",
+        "exists": true,
+        "decision": "retained",
+        "reparse_point": false,
+        "file_count": 16787,
+        "bytes": 202696252,
+        "git_tracked_count": 0
+      },
+      {
+        "path": "ordering-web/dist",
+        "exists": false,
+        "decision": "absent"
+      },
+      {
+        "path": "ordering-web/.playwright-cli",
+        "exists": false,
+        "decision": "absent"
+      },
+      {
+        "path": "ordering-web/output",
+        "exists": false,
+        "decision": "absent"
+      },
+      {
+        "path": "ordering-web/test-results",
+        "exists": false,
+        "decision": "absent"
+      },
+      {
+        "path": "ordering-web/playwright-report",
+        "exists": false,
+        "decision": "absent"
+      }
+    ],
+    "layout": [
+      {
+        "path": "ordering-web/api/index.ts",
+        "exists": false
+      },
+      {
+        "path": "ordering-web/index.html",
+        "exists": false
+      },
+      {
+        "path": "ordering-web/src/main.tsx",
+        "exists": false
+      },
+      {
+        "path": "ordering-web/tsconfig.json",
+        "exists": false
+      },
+      {
+        "path": "ordering-web/tsconfig.server.json",
+        "exists": false
+      },
+      {
+        "path": "ordering-web/vite.config.ts",
+        "exists": false
+      },
+      {
+        "path": "ordering-web/backend",
+        "exists": true
+      },
+      {
+        "path": "ordering-web/backend/api/index.ts",
+        "exists": true
+      },
+      {
+        "path": "ordering-web/frontend",
+        "exists": true
+      },
+      {
+        "path": "ordering-web/frontend/src/main.tsx",
+        "exists": true
+      }
+    ],
+    "git_branch_status": "## fix/ordering-runtime...origin/fix/ordering-runtime [ahead 2]",
+    "tracked_deletion_count": 94,
+    "change_examples": [
+      " D api/index.ts",
+      " D index.html",
+      " D src/main.tsx",
+      " D tsconfig.json",
+      " D tsconfig.server.json",
+      " D vite.config.ts",
+      "?? backend/",
+      "?? frontend/"
+    ]
+  },
+  "reference_checks": [
+    {
+      "command": "rg -n (artifact references), plus git ls-files and git check-ignore",
+      "result": "Initial check found node_modules ignored and untracked. package-lock.json declares the dependency tree. Later layout changes invalidate the initial applicability assessment."
+    },
+    {
+      "command": "Get-Item / Get-ChildItem -Attributes ReparsePoint",
+      "result": "Preflight found no reparse points at or in ordering-web/node_modules."
+    }
+  ],
+  "deletion_attempted": false,
+  "deleted_paths": [],
+  "bytes_removed": 0,
+  "checks": [
+    {
+      "command": "git --no-optional-locks status --porcelain=v1 --branch --untracked-files=normal",
+      "status": "blocker_confirmed"
+    },
+    {
+      "command": "Test-Path / Get-ChildItem (candidate inventory)",
+      "status": "passed"
+    },
+    {
+      "command": "npm ci",
+      "status": "not_run",
+      "reason": "Cleanup stopped in preflight."
+    },
+    {
+      "command": "npm run build",
+      "status": "not_run",
+      "reason": "Cleanup stopped in preflight and the prior build entry points moved."
+    },
+    {
+      "command": "pwsh -NoProfile -File scripts/test-integration.ps1",
+      "status": "not_run",
+      "reason": "No harness implementation changed. The script was absent at the workspace and application roots."
+    }
+  ]
+}

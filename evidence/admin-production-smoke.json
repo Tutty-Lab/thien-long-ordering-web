@@ -1,0 +1,32 @@
+[
+  {
+    "route": "/admin",
+    "status": 200,
+    "result": "HTML"
+  },
+  {
+    "route": "/api/index?action=restaurant",
+    "status": 200,
+    "result": "{\"name\":\"Thiên Long\",\"address\":\"Olgastraße 5, 89518 Heidenheim\",\"phone\":\"\",\"preparation_minutes\":20}"
+  },
+  {
+    "route": "/api/index?action=menu",
+    "status": 200,
+    "result": "count=6"
+  },
+  {
+    "route": "/api/index?action=admin-menu",
+    "status": 401,
+    "result": "Access rejected"
+  },
+  {
+    "route": "/api/index?action=admin-categories",
+    "status": 401,
+    "result": "Access rejected"
+  },
+  {
+    "route": "/api/index?action=admin-settings",
+    "status": 401,
+    "result": "Access rejected"
+  }
+]

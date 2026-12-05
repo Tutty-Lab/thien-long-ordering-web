@@ -3,7 +3,6 @@ dist/
 .env
 .env.*
 !.env.example
-.vercel/
-design/
 *.log
-vercel-admin-setup.png
+.playwright-cli/
+output/

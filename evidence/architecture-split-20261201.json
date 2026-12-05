@@ -1,0 +1,29 @@
+{
+  "task_id": "ARCH-SPLIT-20261201",
+  "date": "2026-12-01",
+  "repositories": {
+    "backend": "thienlong_backend",
+    "git": "separate local repositories; original history retained in backend",
+    "remotes": "No new remote repositories created or pushed",
+    "frontend": "thienlong_frontend"
+  },
+  "checks": {
+    "cross_repository_imports": "none",
+    "frontend_routes": "home/menu/admin HTTP 200",
+    "database_mutations": "not executed",
+    "database_readiness": "HTTP 503: Docker engine not running",
+    "frontend_api_proxy": "session HTTP 200",
+    "frontend_build": "passed",
+    "backend_tests": "20 passed",
+    "backend_health": "HTTP 200",
+    "frontend_tests": "3 passed",
+    "backend_build": "passed",
+    "workspace_dependency": "none",
+    "env_files": "backend only; ignored by Git"
+  },
+  "limitations": [
+    "MySQL unavailable until Docker starts",
+    "Existing UI bundle size warnings",
+    "Empty ordering-web directories could not be removed: deletion tool blocked by policy"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "task_id": "ARCH-CLEANUP-20261201",
+  "generated_at": "2026-12-01T02:51:00.2429485Z",
+  "workspace": "D:\\Tuttylab\\ThienLongRestaurant\\ordering-web",
+  "candidate": {
+    "path": "ordering-web/node_modules",
+    "exists": true,
+    "kind": "dependency",
+    "recreatable_by": "npm ci",
+    "file_count": 16787,
+    "bytes": 202696252,
+    "git_tracked": false,
+    "references": [
+      ".\\.gitignore:1:node_modules/"
+    ],
+    "reason": "Generated dependency tree; package-lock.json retained as source of truth."
+  },
+  "other_candidates": [
+    {
+      "path": "ordering-web/dist",
+      "exists": false,
+      "decision": "skip",
+      "reason": "Absent"
+    },
+    {
+      "path": "ordering-web/.playwright-cli",
+      "exists": false,
+      "decision": "skip",
+      "reason": "Absent"
+    },
+    {
+      "path": "ordering-web/output",
+      "exists": false,
+      "decision": "skip",
+      "reason": "Absent"
+    },
+    {
+      "path": "ordering-web/test-results",
+      "exists": false,
+      "decision": "skip",
+      "reason": "Absent"
+    },
+    {
+      "path": "ordering-web/playwright-report",
+      "exists": false,
+      "decision": "skip",
+      "reason": "Absent"
+    }
+  ],
+  "preserve": [
+    "_archive/legacy-foundation",
+    "docs",
+    "ordering-web/docs",
+    "ordering-web/evidence",
+    "source",
+    "migration",
+    "schema",
+    "lockfile",
+    "runtime config",
+    ".env*"
+  ]
+}
