@@ -54,6 +54,16 @@ export function berlinDayRangeUtc(dateStr:string):{start:Date;end:Date}{
 
 export type MenuCategory={name:string;hidden:boolean;scheduleEnabled:boolean;days:number[];fromTime:string;toTime:string};
 
+export type AcceptWindow=[string,string];
+/** F09: whether the restaurant is accepting orders now — master toggle, then per-weekday windows (Europe/Berlin). null/empty schedule = always on. */
+export function isAcceptingNow(s:{accepting:boolean;acceptSchedule:AcceptWindow[][]|null},now:{day:number;time:string}):boolean{
+ if(!s.accepting)return false;
+ const sched=s.acceptSchedule;
+ if(!sched||!sched.length)return true;
+ const windows=sched[now.day]||[];
+ return windows.some(([from,to])=>now.time>=from&&now.time<to);
+}
+
 /** F02+F03: a category is orderable now unless it is hidden, or scheduled and outside its weekday/time window (Europe/Berlin). */
 export function isCategoryOpen(cat:Pick<MenuCategory,'hidden'|'scheduleEnabled'|'days'|'fromTime'|'toTime'>,now:{day:number;time:string}):boolean{
  if(cat.hidden)return false;

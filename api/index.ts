@@ -6,7 +6,8 @@ import { createHash,randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { availabilityInput,menuInput,categoryInput,categoryUpdateInput,restaurantInput,promotionInput } from '../server/admin-contracts.js';
 import { orderInput } from '../server/contracts.js';
-import { berlinParts,berlinHour,berlinDayRangeUtc,pickAutoPromotion,isCategoryOpen,type Promotion,type MenuCategory } from '../server/promotions.js';
+import { berlinParts,berlinHour,berlinDayRangeUtc,pickAutoPromotion,isCategoryOpen,isAcceptingNow,type Promotion,type MenuCategory,type AcceptWindow } from '../server/promotions.js';
+async function acceptingNow():Promise<boolean>{const r=(await sql`SELECT accepting,accept_schedule AS \`acceptSchedule\` FROM restaurant_settings WHERE id=1`)[0] as any;return isAcceptingNow({accepting:!!r?.accepting,acceptSchedule:Array.isArray(r?.acceptSchedule)?r.acceptSchedule as AcceptWindow[][]:null},berlinParts());}
 // Names of categories orderable right now (not hidden, and inside their Berlin schedule window).
 async function openCategoryNames():Promise<Set<string>>{
  const rows=await sql`SELECT name,hidden,schedule_enabled AS \`scheduleEnabled\`,days,from_time AS \`fromTime\`,to_time AS \`toTime\` FROM menu_categories`;
@@ -42,7 +43,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    res.setHeader('Content-Type','image/'+match[1]);res.setHeader('X-Content-Type-Options','nosniff');res.end(Buffer.from(match[2],'base64'));return;
   }
   if(action==='menu'&&req.method==='GET'){const open=await openCategoryNames();const rows=await sql`SELECT * FROM menu_items WHERE available=1 ORDER BY id`;return res.json((rows as any[]).filter(x=>open.has(x.category)).map((x:any)=>({id:x.id,name:x.name,category:x.category,description:x.description,image:x.image.startsWith('data:')?'/api/index?action=image&id='+encodeURIComponent(x.id):x.image,price:Number(x.price_cents)/100,sale:x.sale_cents===null?null:Number(x.sale_cents)/100})))}
-  if(action==='restaurant'&&req.method==='GET')return res.json((await sql`SELECT name,address,phone,preparation_minutes FROM restaurant_settings WHERE id=1`)[0]);
+  if(action==='restaurant'&&req.method==='GET'){const r=(await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS \`acceptSchedule\` FROM restaurant_settings WHERE id=1`)[0] as any;const now=berlinParts();return res.json({name:r.name,address:r.address,phone:r.phone,preparation_minutes:r.preparation_minutes,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null,acceptingNow:isAcceptingNow({accepting:!!r.accepting,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null},now)});}
   if(action==='admin-summary'&&req.method==='GET'){
    const parsed=z.iso.date().safeParse(req.query.date);if(!parsed.success)return res.status(400).json({error:'Invalid date'});
    const {start,end}=berlinDayRangeUtc(parsed.data);
@@ -76,8 +77,8 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    if(req.method==='PATCH'){const parsed=categoryUpdateInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid category'});const x=parsed.data;const exists=await sql`SELECT 1 FROM menu_categories WHERE name=${x.name}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE menu_categories SET hidden=${x.hidden},schedule_enabled=${x.scheduleEnabled},days=${JSON.stringify(x.days)},from_time=${x.fromTime},to_time=${x.toTime} WHERE name=${x.name}`;return res.status(200).json({ok:true})}
   }
   if(action==='admin-settings'){
-   if(req.method==='GET')return res.json((await sql`SELECT name,address,phone,preparation_minutes FROM restaurant_settings WHERE id=1`)[0]);
-   if(req.method==='PUT'){const parsed=restaurantInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid restaurant settings'});const x=parsed.data;await sql`UPDATE restaurant_settings SET name=${x.name},address=${x.address},phone=${x.phone},preparation_minutes=${x.preparation_minutes} WHERE id=1`;return res.status(200).json({ok:true})}
+   if(req.method==='GET'){const r=(await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS \`acceptSchedule\` FROM restaurant_settings WHERE id=1`)[0] as any;return res.json({name:r.name,address:r.address,phone:r.phone,preparation_minutes:r.preparation_minutes,accepting:!!r.accepting,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null});}
+   if(req.method==='PUT'){const parsed=restaurantInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid restaurant settings'});const x=parsed.data;await sql`UPDATE restaurant_settings SET name=${x.name},address=${x.address},phone=${x.phone},preparation_minutes=${x.preparation_minutes},accepting=${x.accepting},accept_schedule=${x.acceptSchedule===null?null:JSON.stringify(x.acceptSchedule)} WHERE id=1`;return res.status(200).json({ok:true})}
   }
   if(action==='admin-promotions'){
    if(req.method==='GET')return res.json(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS \`orderMode\`,customer,once_per_customer AS \`oncePerCustomer\`,exclusive,display,days,from_time AS \`fromTime\`,to_time AS \`toTime\`,coupon,active,used FROM promotions ORDER BY created_at DESC`);
@@ -104,6 +105,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    const previous=await sql`SELECT id,total_cents,request_hash FROM orders WHERE idempotency_key=${input.key}`;
    if(previous.length){if(previous[0].request_hash!==hash)return res.status(409).json({error:'Idempotency conflict'});return res.json({id:previous[0].id,total:Number(previous[0].total_cents)/100})}
    if(!await limit('order',10))return res.status(429).json({error:'Too many orders'});
+   if(!await acceptingNow())return res.status(409).json({error:'Not accepting orders'});
    const open=await openCategoryNames();
    const catalog=(await sql`SELECT id,name,category,COALESCE(sale_cents,price_cents) AS price FROM menu_items WHERE available=1`).filter((x:any)=>open.has(x.category));
    if(input.items.some(i=>!catalog.some((x:any)=>x.id===i.id)))return res.status(400).json({error:'Item unavailable'});

@@ -12,7 +12,9 @@ export const categoryUpdateInput=z.object({
 }).refine(x=>!x.scheduleEnabled||x.days.length>=1,'Select at least one day')
   .refine(x=>!x.scheduleEnabled||x.fromTime<x.toTime,'End time must be after start time');
 export const menuInput=z.object({id:z.string().min(1).max(60),name:z.string().trim().min(2).max(160),category:categoryName,description:z.string().max(1000),image:z.union([z.literal(''),z.string().max(175000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/),z.url().refine(x=>new URL(x).protocol==='https:','HTTPS required')]),price_cents:z.number().int().min(1).max(1000000),sale_cents:z.number().int().min(1).nullable(),available:z.boolean()}).refine(x=>x.sale_cents===null||x.sale_cents<=x.price_cents,'Discount exceeds price');
-export const restaurantInput=z.object({name:z.string().trim().min(2).max(120),address:z.string().trim().min(3).max(300),phone:z.string().max(40),preparation_minutes:z.number().int().min(5).max(180)});
+const acceptWindow=z.tuple([categoryTime,categoryTime]).refine(([a,b])=>a<b,'End after start');
+const acceptSchedule=z.array(z.array(acceptWindow).max(4)).length(7).nullable();
+export const restaurantInput=z.object({name:z.string().trim().min(2).max(120),address:z.string().trim().min(3).max(300),phone:z.string().max(40),preparation_minutes:z.number().int().min(5).max(180),accepting:z.boolean().default(true),acceptSchedule:acceptSchedule.default(null)});
 
 export const availabilityInput=z.object({id:z.string().min(1).max(60),available:z.boolean()}).strict();
 
