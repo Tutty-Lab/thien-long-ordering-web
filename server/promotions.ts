@@ -52,6 +52,15 @@ export function berlinDayRangeUtc(dateStr:string):{start:Date;end:Date}{
  return {start,end:midnight(nextStr)};
 }
 
+export type MenuCategory={name:string;hidden:boolean;scheduleEnabled:boolean;days:number[];fromTime:string;toTime:string};
+
+/** F02+F03: a category is orderable now unless it is hidden, or scheduled and outside its weekday/time window (Europe/Berlin). */
+export function isCategoryOpen(cat:Pick<MenuCategory,'hidden'|'scheduleEnabled'|'days'|'fromTime'|'toTime'>,now:{day:number;time:string}):boolean{
+ if(cat.hidden)return false;
+ if(!cat.scheduleEnabled)return true;
+ return cat.days.includes(now.day)&&now.time>=cat.fromTime&&now.time<cat.toTime;
+}
+
 /** True when a "limited" promotion is live for the given weekday/time; non-limited promos are always in-window. */
 export function isWithinWindow(promo:Pick<Promotion,'display'|'days'|'fromTime'|'toTime'>,now:{day:number;time:string}):boolean{
  if(promo.display!=='limited')return true;

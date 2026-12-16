@@ -9,5 +9,6 @@ const sales:Record<string,number>={'1':1150,'3':1090,'5':390};
 for(const x of items)await pool.query('INSERT IGNORE INTO menu_items(id,name,category,description,image,price_cents,sale_cents) VALUES(?,?,?,?,?,?,?)',[x.id,x.name,x.category,x.description,x.image,Math.round(x.price*100),sales[x.id]??null]);
 await runFile('002_admin.sql');
 await runFile('003_promotions.sql');
+await runFile('004_category_schedule.sql');
 await pool.end();
-console.log('MySQL migrations 001/002/003 and initial catalog applied');
+console.log('MySQL migrations 001/002/003/004 and initial catalog applied');

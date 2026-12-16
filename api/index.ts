@@ -4,9 +4,15 @@ type VercelRequest=Pick<IncomingMessage,'headers'|'method'> & {query:Record<stri
 type VercelResponse=ServerResponse & {status(code:number):VercelResponse;json(body:unknown):VercelResponse};
 import { createHash,randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { availabilityInput,menuInput,categoryInput,restaurantInput,promotionInput } from '../server/admin-contracts.js';
+import { availabilityInput,menuInput,categoryInput,categoryUpdateInput,restaurantInput,promotionInput } from '../server/admin-contracts.js';
 import { orderInput } from '../server/contracts.js';
-import { berlinParts,berlinHour,berlinDayRangeUtc,pickAutoPromotion,type Promotion } from '../server/promotions.js';
+import { berlinParts,berlinHour,berlinDayRangeUtc,pickAutoPromotion,isCategoryOpen,type Promotion,type MenuCategory } from '../server/promotions.js';
+// Names of categories orderable right now (not hidden, and inside their Berlin schedule window).
+async function openCategoryNames():Promise<Set<string>>{
+ const rows=await sql`SELECT name,hidden,schedule_enabled AS \`scheduleEnabled\`,days,from_time AS \`fromTime\`,to_time AS \`toTime\` FROM menu_categories`;
+ const now=berlinParts();
+ return new Set((rows as MenuCategory[]).filter(c=>isCategoryOpen({...c,days:Array.isArray(c.days)?c.days:[]},now)).map(c=>c.name));
+}
 import { sql } from '../server/db.js';
 import { adminConfigured,equal,session,valid } from '../server/security.js';
 export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins?:string[]}={minimumPasswordLength:12}){
@@ -35,7 +41,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    if(!match)return res.status(404).json({error:'Image unavailable'});
    res.setHeader('Content-Type','image/'+match[1]);res.setHeader('X-Content-Type-Options','nosniff');res.end(Buffer.from(match[2],'base64'));return;
   }
-  if(action==='menu'&&req.method==='GET'){const rows=await sql`SELECT * FROM menu_items WHERE available=1 ORDER BY id`;return res.json(rows.map((x:any)=>({id:x.id,name:x.name,category:x.category,description:x.description,image:x.image.startsWith('data:')?'/api/index?action=image&id='+encodeURIComponent(x.id):x.image,price:Number(x.price_cents)/100,sale:x.sale_cents===null?null:Number(x.sale_cents)/100})))}
+  if(action==='menu'&&req.method==='GET'){const open=await openCategoryNames();const rows=await sql`SELECT * FROM menu_items WHERE available=1 ORDER BY id`;return res.json((rows as any[]).filter(x=>open.has(x.category)).map((x:any)=>({id:x.id,name:x.name,category:x.category,description:x.description,image:x.image.startsWith('data:')?'/api/index?action=image&id='+encodeURIComponent(x.id):x.image,price:Number(x.price_cents)/100,sale:x.sale_cents===null?null:Number(x.sale_cents)/100})))}
   if(action==='restaurant'&&req.method==='GET')return res.json((await sql`SELECT name,address,phone,preparation_minutes FROM restaurant_settings WHERE id=1`)[0]);
   if(action==='admin-summary'&&req.method==='GET'){
    const parsed=z.iso.date().safeParse(req.query.date);if(!parsed.success)return res.status(400).json({error:'Invalid date'});
@@ -65,8 +71,9 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    }
   }
   if(action==='admin-categories'){
-   if(req.method==='GET')return res.json(await sql`SELECT name FROM menu_categories ORDER BY name`);
+   if(req.method==='GET')return res.json(await sql`SELECT name,hidden,schedule_enabled AS \`scheduleEnabled\`,days,from_time AS \`fromTime\`,to_time AS \`toTime\` FROM menu_categories ORDER BY name`);
    if(req.method==='POST'){const parsed=categoryInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid category'});const r=await sql`INSERT IGNORE INTO menu_categories(name) VALUES(${parsed.data.name})`;return res.status(r.affectedRows?201:409).json({ok:!!r.affectedRows})}
+   if(req.method==='PATCH'){const parsed=categoryUpdateInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid category'});const x=parsed.data;const exists=await sql`SELECT 1 FROM menu_categories WHERE name=${x.name}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE menu_categories SET hidden=${x.hidden},schedule_enabled=${x.scheduleEnabled},days=${JSON.stringify(x.days)},from_time=${x.fromTime},to_time=${x.toTime} WHERE name=${x.name}`;return res.status(200).json({ok:true})}
   }
   if(action==='admin-settings'){
    if(req.method==='GET')return res.json((await sql`SELECT name,address,phone,preparation_minutes FROM restaurant_settings WHERE id=1`)[0]);
@@ -97,7 +104,8 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    const previous=await sql`SELECT id,total_cents,request_hash FROM orders WHERE idempotency_key=${input.key}`;
    if(previous.length){if(previous[0].request_hash!==hash)return res.status(409).json({error:'Idempotency conflict'});return res.json({id:previous[0].id,total:Number(previous[0].total_cents)/100})}
    if(!await limit('order',10))return res.status(429).json({error:'Too many orders'});
-   const catalog=await sql`SELECT id,name,COALESCE(sale_cents,price_cents) AS price FROM menu_items WHERE available=1`;
+   const open=await openCategoryNames();
+   const catalog=(await sql`SELECT id,name,category,COALESCE(sale_cents,price_cents) AS price FROM menu_items WHERE available=1`).filter((x:any)=>open.has(x.category));
    if(input.items.some(i=>!catalog.some((x:any)=>x.id===i.id)))return res.status(400).json({error:'Item unavailable'});
    const lines=input.items.map(i=>{const item=catalog.find((x:any)=>x.id===i.id);if(!item)throw new Error('INVALID_ITEM');return {id:i.id,name:item.name,quantity:i.quantity,unitCents:Number(item.price)}});
    const subtotal=lines.reduce((sum,x)=>sum+x.unitCents*x.quantity,0),id=randomUUID();
