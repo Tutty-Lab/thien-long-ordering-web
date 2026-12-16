@@ -13,8 +13,10 @@ for(const origin of origins){const url=new URL(origin);if(url.origin!==origin||!
 const host=process.env.HOST||'127.0.0.1';
 if(!production&&!['127.0.0.1','localhost','::1'].includes(host))throw Error('Development API must bind to loopback');
 const port=Number(process.env.PORT||3001);
-const server=createApiServer({production,origins,ready:async()=>{await sql`SELECT 1`;}});
-server.listen(port,host,()=>console.log(`Backend API: http://${host}:${port}`));
+// Optional: serve the built SPA (Hostinger single-process deploy). STATIC_DIR points at thienlong_frontend/dist.
+const staticDir=process.env.STATIC_DIR?resolve(process.cwd(),process.env.STATIC_DIR):undefined;
+const server=createApiServer({production,origins,staticDir,ready:async()=>{await sql`SELECT 1`;}});
+server.listen(port,host,()=>console.log(`Backend API: http://${host}:${port}${staticDir?` (serving SPA from ${staticDir})`:''}`));
 let closing=false;
 function stop(){if(closing)return;closing=true;const deadline=setTimeout(()=>process.exit(1),10000);deadline.unref();server.close(()=>{void endPool().then(()=>{clearTimeout(deadline);process.exit(0);}).catch(()=>process.exit(1));});server.closeIdleConnections();}
 process.on('SIGINT',stop);process.on('SIGTERM',stop);
