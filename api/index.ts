@@ -4,9 +4,32 @@ type VercelRequest=Pick<IncomingMessage,'headers'|'method'> & {query:Record<stri
 type VercelResponse=ServerResponse & {status(code:number):VercelResponse;json(body:unknown):VercelResponse};
 import { createHash,randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { availabilityInput,menuInput,categoryInput,categoryUpdateInput,restaurantInput,promotionInput } from '../server/admin-contracts.js';
+import { availabilityInput,menuInput,categoryInput,categoryUpdateInput,restaurantInput,promotionInput,optionGroupInput } from '../server/admin-contracts.js';
+import { priceOptions,type OptionGroup } from '../server/options.js';
 import { orderInput } from '../server/contracts.js';
 import { berlinParts,berlinHour,berlinDayRangeUtc,pickAutoPromotion,isCategoryOpen,isAcceptingNow,type Promotion,type MenuCategory,type AcceptWindow } from '../server/promotions.js';
+async function loadOptionGroups():Promise<Map<string,OptionGroup>>{
+ const groups=await sql`SELECT id,name,min_select AS \`minSelect\`,max_select AS \`maxSelect\` FROM option_groups ORDER BY position,name`;
+ const opts=await sql`SELECT id,group_id AS \`groupId\`,name,price_cents FROM options ORDER BY position,name`;
+ const map=new Map<string,OptionGroup>();
+ for(const g of groups as any[])map.set(g.id,{id:g.id,name:g.name,minSelect:Number(g.minSelect),maxSelect:Number(g.maxSelect),options:[]});
+ for(const o of opts as any[]){const g=map.get(o.groupId);if(g)g.options.push({id:o.id,name:o.name,price_cents:Number(o.price_cents)});}
+ return map;
+}
+async function itemGroups():Promise<Map<string,OptionGroup[]>>{
+ const links=await sql`SELECT item_id AS \`itemId\`,group_id AS \`groupId\` FROM item_option_groups ORDER BY position`;
+ const groups=await loadOptionGroups();const map=new Map<string,OptionGroup[]>();
+ for(const l of links as any[]){const g=groups.get(l.groupId);if(g){const arr=map.get(l.itemId)||[];arr.push(g);map.set(l.itemId,arr);}}
+ return map;
+}
+async function itemGroupIds():Promise<Map<string,string[]>>{
+ const links=await sql`SELECT item_id AS \`itemId\`,group_id AS \`groupId\` FROM item_option_groups ORDER BY position`;
+ const map=new Map<string,string[]>();for(const l of links as any[]){const a=map.get(l.itemId)||[];a.push(l.groupId);map.set(l.itemId,a);}return map;
+}
+async function setItemGroups(itemId:string,groupIds:string[]):Promise<void>{
+ await sql`DELETE FROM item_option_groups WHERE item_id=${itemId}`;
+ let pos=0;for(const gid of groupIds)await sql`INSERT IGNORE INTO item_option_groups(item_id,group_id,position) VALUES(${itemId},${gid},${pos++})`;
+}
 async function acceptingNow():Promise<boolean>{const r=(await sql`SELECT accepting,accept_schedule AS \`acceptSchedule\` FROM restaurant_settings WHERE id=1`)[0] as any;return isAcceptingNow({accepting:!!r?.accepting,acceptSchedule:Array.isArray(r?.acceptSchedule)?r.acceptSchedule as AcceptWindow[][]:null},berlinParts());}
 // Names of categories orderable right now (not hidden, and inside their Berlin schedule window).
 async function openCategoryNames():Promise<Set<string>>{
@@ -42,7 +65,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    if(!match)return res.status(404).json({error:'Image unavailable'});
    res.setHeader('Content-Type','image/'+match[1]);res.setHeader('X-Content-Type-Options','nosniff');res.end(Buffer.from(match[2],'base64'));return;
   }
-  if(action==='menu'&&req.method==='GET'){const open=await openCategoryNames();const rows=await sql`SELECT * FROM menu_items WHERE available=1 ORDER BY id`;return res.json((rows as any[]).filter(x=>open.has(x.category)).map((x:any)=>({id:x.id,name:x.name,category:x.category,description:x.description,image:x.image.startsWith('data:')?'/api/index?action=image&id='+encodeURIComponent(x.id):x.image,price:Number(x.price_cents)/100,sale:x.sale_cents===null?null:Number(x.sale_cents)/100})))}
+  if(action==='menu'&&req.method==='GET'){const open=await openCategoryNames();const ig=await itemGroups();const rows=await sql`SELECT * FROM menu_items WHERE available=1 ORDER BY id`;return res.json((rows as any[]).filter(x=>open.has(x.category)).map((x:any)=>({id:x.id,name:x.name,category:x.category,description:x.description,image:x.image.startsWith('data:')?'/api/index?action=image&id='+encodeURIComponent(x.id):x.image,price:Number(x.price_cents)/100,sale:x.sale_cents===null?null:Number(x.sale_cents)/100,optionGroups:ig.get(x.id)||[]})))}
   if(action==='restaurant'&&req.method==='GET'){const r=(await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS \`acceptSchedule\` FROM restaurant_settings WHERE id=1`)[0] as any;const now=berlinParts();return res.json({name:r.name,address:r.address,phone:r.phone,preparation_minutes:r.preparation_minutes,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null,acceptingNow:isAcceptingNow({accepting:!!r.accepting,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null},now)});}
   if(action==='admin-summary'&&req.method==='GET'){
    const parsed=z.iso.date().safeParse(req.query.date);if(!parsed.success)return res.status(400).json({error:'Invalid date'});
@@ -54,7 +77,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
   }
   if(action==='admin-menu'){
    if(req.method==='PATCH'){const parsed=availabilityInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid availability'});const exists=await sql`SELECT 1 FROM menu_items WHERE id=${parsed.data.id}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE menu_items SET available=${parsed.data.available} WHERE id=${parsed.data.id}`;return res.status(200).json({ok:true})}
-   if(req.method==='GET')return res.json(await sql`SELECT * FROM menu_items ORDER BY category,id`);
+   if(req.method==='GET'){const gi=await itemGroupIds();const rows=await sql`SELECT * FROM menu_items ORDER BY category,id`;return res.json((rows as any[]).map(r=>({...r,optionGroupIds:gi.get(r.id)||[]})));}
    if(req.method==='POST'||req.method==='PUT'){
     const parsed=menuInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid menu item'});
     const x=parsed.data;
@@ -63,11 +86,13 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
     if(req.method==='POST'){
      if(!cat.length)return res.status(409).json({ok:false});
      const r=await sql`INSERT IGNORE INTO menu_items(id,name,category,description,image,price_cents,sale_cents,available) VALUES(${x.id},${x.name},${x.category},${x.description},${x.image},${x.price_cents},${x.sale_cents},${x.available})`;
+     if(r.affectedRows)await setItemGroups(x.id,x.optionGroupIds);
      return res.status(r.affectedRows?201:409).json({ok:!!r.affectedRows});
     }
     if(!cat.length)return res.status(404).json({ok:false});
     const exists=await sql`SELECT 1 FROM menu_items WHERE id=${x.id}`;if(!exists.length)return res.status(404).json({ok:false});
     await sql`UPDATE menu_items SET name=${x.name},category=${x.category},description=${x.description},image=${x.image},price_cents=${x.price_cents},sale_cents=${x.sale_cents} WHERE id=${x.id}`;
+    await setItemGroups(x.id,x.optionGroupIds);
     return res.status(200).json({ok:true});
    }
   }
@@ -75,6 +100,19 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    if(req.method==='GET')return res.json(await sql`SELECT name,hidden,schedule_enabled AS \`scheduleEnabled\`,days,from_time AS \`fromTime\`,to_time AS \`toTime\` FROM menu_categories ORDER BY name`);
    if(req.method==='POST'){const parsed=categoryInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid category'});const r=await sql`INSERT IGNORE INTO menu_categories(name) VALUES(${parsed.data.name})`;return res.status(r.affectedRows?201:409).json({ok:!!r.affectedRows})}
    if(req.method==='PATCH'){const parsed=categoryUpdateInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid category'});const x=parsed.data;const exists=await sql`SELECT 1 FROM menu_categories WHERE name=${x.name}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE menu_categories SET hidden=${x.hidden},schedule_enabled=${x.scheduleEnabled},days=${JSON.stringify(x.days)},from_time=${x.fromTime},to_time=${x.toTime} WHERE name=${x.name}`;return res.status(200).json({ok:true})}
+  }
+  if(action==='admin-option-groups'){
+   if(req.method==='GET')return res.json([...(await loadOptionGroups()).values()]);
+   if(req.method==='DELETE'){const parsed=z.object({id:z.string().min(1).max(60)}).strict().safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid group'});const gid=parsed.data.id;await sql`DELETE FROM options WHERE group_id=${gid}`;await sql`DELETE FROM item_option_groups WHERE group_id=${gid}`;const r=await sql`DELETE FROM option_groups WHERE id=${gid}`;return res.status(r.affectedRows?200:404).json({ok:!!r.affectedRows})}
+   if(req.method==='POST'||req.method==='PUT'){
+    const parsed=optionGroupInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid option group'});
+    const g=parsed.data;
+    if(req.method==='POST'){const r=await sql`INSERT IGNORE INTO option_groups(id,name,min_select,max_select) VALUES(${g.id},${g.name},${g.minSelect},${g.maxSelect})`;if(!r.affectedRows)return res.status(409).json({ok:false});}
+    else{const exists=await sql`SELECT 1 FROM option_groups WHERE id=${g.id}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE option_groups SET name=${g.name},min_select=${g.minSelect},max_select=${g.maxSelect} WHERE id=${g.id}`;}
+    await sql`DELETE FROM options WHERE group_id=${g.id}`;
+    let pos=0;for(const o of g.options)await sql`INSERT INTO options(id,group_id,name,price_cents,position) VALUES(${o.id},${g.id},${o.name},${o.price_cents},${pos++})`;
+    return res.status(req.method==='POST'?201:200).json({ok:true});
+   }
   }
   if(action==='admin-settings'){
    if(req.method==='GET'){const r=(await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS \`acceptSchedule\` FROM restaurant_settings WHERE id=1`)[0] as any;return res.json({name:r.name,address:r.address,phone:r.phone,preparation_minutes:r.preparation_minutes,accepting:!!r.accepting,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null});}
@@ -108,8 +146,14 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    if(!await acceptingNow())return res.status(409).json({error:'Not accepting orders'});
    const open=await openCategoryNames();
    const catalog=(await sql`SELECT id,name,category,COALESCE(sale_cents,price_cents) AS price FROM menu_items WHERE available=1`).filter((x:any)=>open.has(x.category));
-   if(input.items.some(i=>!catalog.some((x:any)=>x.id===i.id)))return res.status(400).json({error:'Item unavailable'});
-   const lines=input.items.map(i=>{const item=catalog.find((x:any)=>x.id===i.id);if(!item)throw new Error('INVALID_ITEM');return {id:i.id,name:item.name,quantity:i.quantity,unitCents:Number(item.price)}});
+   const ig=await itemGroups();
+   const lines:{id:string;name:string;quantity:number;unitCents:number;options:{id:string;name:string;price_cents:number}[]}[]=[];
+   for(const i of input.items){
+    const item=catalog.find((x:any)=>x.id===i.id);if(!item)return res.status(400).json({error:'Item unavailable'});
+    const priced=priceOptions(ig.get(i.id)||[],i.options||[]);
+    if('error' in priced)return res.status(400).json({error:priced.error});
+    lines.push({id:i.id,name:item.name,quantity:i.quantity,unitCents:Number(item.price)+priced.surchargeCents,options:priced.snapshot});
+   }
    const subtotal=lines.reduce((sum,x)=>sum+x.unitCents*x.quantity,0),id=randomUUID();
    let candidates=(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS \`orderMode\`,customer,once_per_customer AS \`oncePerCustomer\`,exclusive,display,days,from_time AS \`fromTime\`,to_time AS \`toTime\`,coupon,active,used FROM promotions WHERE active=1`) as unknown as Promotion[];
    if(candidates.some(p=>p.customer!=='any'||p.oncePerCustomer)){
