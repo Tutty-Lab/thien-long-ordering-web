@@ -65,7 +65,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    if(!match)return res.status(404).json({error:'Image unavailable'});
    res.setHeader('Content-Type','image/'+match[1]);res.setHeader('X-Content-Type-Options','nosniff');res.end(Buffer.from(match[2],'base64'));return;
   }
-  if(action==='menu'&&req.method==='GET'){const open=await openCategoryNames();const ig=await itemGroups();const rows=await sql`SELECT * FROM menu_items WHERE available=1 ORDER BY id`;return res.json((rows as any[]).filter(x=>open.has(x.category)).map((x:any)=>({id:x.id,name:x.name,category:x.category,description:x.description,image:x.image.startsWith('data:')?'/api/index?action=image&id='+encodeURIComponent(x.id):x.image,price:Number(x.price_cents)/100,sale:x.sale_cents===null?null:Number(x.sale_cents)/100,optionGroups:ig.get(x.id)||[]})))}
+  if(action==='menu'&&req.method==='GET'){const open=await openCategoryNames();const ig=await itemGroups();const rows=await sql`SELECT * FROM menu_items WHERE available=1 ORDER BY id`;return res.json((rows as any[]).filter(x=>open.has(x.category)).map((x:any)=>({id:x.id,name:x.name,category:x.category,description:x.description,image:x.image.startsWith('data:')?'/api/index?action=image&id='+encodeURIComponent(x.id):x.image,price:Number(x.price_cents)/100,sale:x.sale_cents===null?null:Number(x.sale_cents)/100,optionGroups:ig.get(x.id)||[],i18n:x.i18n??null})))}
   if(action==='restaurant'&&req.method==='GET'){const r=(await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS \`acceptSchedule\` FROM restaurant_settings WHERE id=1`)[0] as any;const now=berlinParts();return res.json({name:r.name,address:r.address,phone:r.phone,preparation_minutes:r.preparation_minutes,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null,acceptingNow:isAcceptingNow({accepting:!!r.accepting,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null},now)});}
   if(action==='admin-summary'&&req.method==='GET'){
    const parsed=z.iso.date().safeParse(req.query.date);if(!parsed.success)return res.status(400).json({error:'Invalid date'});
@@ -85,13 +85,13 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
     const cat=await sql`SELECT 1 FROM menu_categories WHERE name=${x.category}`;
     if(req.method==='POST'){
      if(!cat.length)return res.status(409).json({ok:false});
-     const r=await sql`INSERT IGNORE INTO menu_items(id,name,category,description,image,price_cents,sale_cents,available) VALUES(${x.id},${x.name},${x.category},${x.description},${x.image},${x.price_cents},${x.sale_cents},${x.available})`;
+     const r=await sql`INSERT IGNORE INTO menu_items(id,name,category,description,image,price_cents,sale_cents,available,i18n) VALUES(${x.id},${x.name},${x.category},${x.description},${x.image},${x.price_cents},${x.sale_cents},${x.available},${x.i18n===null?null:JSON.stringify(x.i18n)})`;
      if(r.affectedRows)await setItemGroups(x.id,x.optionGroupIds);
      return res.status(r.affectedRows?201:409).json({ok:!!r.affectedRows});
     }
     if(!cat.length)return res.status(404).json({ok:false});
     const exists=await sql`SELECT 1 FROM menu_items WHERE id=${x.id}`;if(!exists.length)return res.status(404).json({ok:false});
-    await sql`UPDATE menu_items SET name=${x.name},category=${x.category},description=${x.description},image=${x.image},price_cents=${x.price_cents},sale_cents=${x.sale_cents} WHERE id=${x.id}`;
+    await sql`UPDATE menu_items SET name=${x.name},category=${x.category},description=${x.description},image=${x.image},price_cents=${x.price_cents},sale_cents=${x.sale_cents},i18n=${x.i18n===null?null:JSON.stringify(x.i18n)} WHERE id=${x.id}`;
     await setItemGroups(x.id,x.optionGroupIds);
     return res.status(200).json({ok:true});
    }
