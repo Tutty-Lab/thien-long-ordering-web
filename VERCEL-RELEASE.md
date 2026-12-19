@@ -1,9 +1,20 @@
-# TL-vercel-neon
+# TL-vercel-main
 
-This release combines the public frontend build and the Node API under one Vercel origin. The backend main branch uses MySQL. This branch uses PostgreSQL. Pushing backend main can replace the manual release with the API-only build.
+Backend main serves the public frontend and Node API under the same Vercel origin.
+The API selects MySQL or PostgreSQL from the DATABASE_URL protocol at runtime.
+Keep the existing environment bindings on Vercel.
 
-Build the frontend commit from evidence/TL-vercel-neon.json with npm ci and npm run build. Copy the contents of its dist directory into web/ at the deployment root. Keep secrets on Vercel. Use a clean deployment directory with web/, api/index.ts, server/*.ts, db/*.sql, scripts/vercel-build.mjs, package.json, package-lock.json and vercel.json.
+The frontend revision and SHA-256 in scripts/build-frontend.mjs pin a public GitHub archive.
+To update the frontend, review the new commit, update both constants and test the build.
+The build installs locked dependencies in a temporary directory and copies dist into web.
+Generated files are excluded from Git.
 
-Run npm ci, npm run build, npm test and pwsh -NoProfile -File scripts/test-vercel.ps1 from this branch. The integration test uses a disposable PostgreSQL 17 Docker database. The hosted build uses a transaction for additive PostgreSQL schema updates. It does not copy the local catalog.
+Only Vercel production builds run scripts/migrate-neon.mjs against the hosted database.
+The transaction applies additive schema changes and imports missing IDs from db/005_catalog.json once.
+The catalog_imports marker preserves subsequent menu edits and deletions across redeploys.
+Use a new migration for future imports. No orders or customer data are imported.
 
-For an authorized release, deploy the clean directory with vercel deploy --project thien-long-ordering-web --prod --skip-domain --archive=tgz. Verify the build and public API before promoting the resulting deployment. Verify the public paths in the evidence after promotion.
+Validate with npm ci, npm run build, npm test, node scripts/build-frontend.mjs,
+pwsh -NoProfile -File scripts/test-vercel.ps1 and pwsh -NoProfile -File scripts/test-fulfillment.ps1.
+The two integration tests use disposable Docker databases.
+After a production push, check Vercel status, the public menu API, ordering, checkout and admin login.
