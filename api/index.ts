@@ -9,31 +9,31 @@ import { priceOptions,type OptionGroup } from '../server/options.js';
 import { orderInput } from '../server/contracts.js';
 import { berlinParts,berlinHour,berlinDayRangeUtc,pickAutoPromotion,isCategoryOpen,isAcceptingNow,type Promotion,type MenuCategory,type AcceptWindow } from '../server/promotions.js';
 async function loadOptionGroups():Promise<Map<string,OptionGroup>>{
- const groups=await sql`SELECT id,name,min_select AS \`minSelect\`,max_select AS \`maxSelect\` FROM option_groups ORDER BY position,name`;
- const opts=await sql`SELECT id,group_id AS \`groupId\`,name,price_cents FROM options ORDER BY position,name`;
+ const groups=await sql`SELECT id,name,min_select AS "minSelect",max_select AS "maxSelect" FROM option_groups ORDER BY position,name`;
+ const opts=await sql`SELECT id,group_id AS "groupId",name,price_cents FROM options ORDER BY position,name`;
  const map=new Map<string,OptionGroup>();
  for(const g of groups as any[])map.set(g.id,{id:g.id,name:g.name,minSelect:Number(g.minSelect),maxSelect:Number(g.maxSelect),options:[]});
  for(const o of opts as any[]){const g=map.get(o.groupId);if(g)g.options.push({id:o.id,name:o.name,price_cents:Number(o.price_cents)});}
  return map;
 }
 async function itemGroups():Promise<Map<string,OptionGroup[]>>{
- const links=await sql`SELECT item_id AS \`itemId\`,group_id AS \`groupId\` FROM item_option_groups ORDER BY position`;
+ const links=await sql`SELECT item_id AS "itemId",group_id AS "groupId" FROM item_option_groups ORDER BY position`;
  const groups=await loadOptionGroups();const map=new Map<string,OptionGroup[]>();
  for(const l of links as any[]){const g=groups.get(l.groupId);if(g){const arr=map.get(l.itemId)||[];arr.push(g);map.set(l.itemId,arr);}}
  return map;
 }
 async function itemGroupIds():Promise<Map<string,string[]>>{
- const links=await sql`SELECT item_id AS \`itemId\`,group_id AS \`groupId\` FROM item_option_groups ORDER BY position`;
+ const links=await sql`SELECT item_id AS "itemId",group_id AS "groupId" FROM item_option_groups ORDER BY position`;
  const map=new Map<string,string[]>();for(const l of links as any[]){const a=map.get(l.itemId)||[];a.push(l.groupId);map.set(l.itemId,a);}return map;
 }
 async function setItemGroups(itemId:string,groupIds:string[]):Promise<void>{
  await sql`DELETE FROM item_option_groups WHERE item_id=${itemId}`;
- let pos=0;for(const gid of groupIds)await sql`INSERT IGNORE INTO item_option_groups(item_id,group_id,position) VALUES(${itemId},${gid},${pos++})`;
+ let pos=0;for(const gid of groupIds)await sql`INSERT INTO item_option_groups(item_id,group_id,position) VALUES(${itemId},${gid},${pos++}) ON CONFLICT DO NOTHING`;
 }
-async function acceptingNow():Promise<boolean>{const r=(await sql`SELECT accepting,accept_schedule AS \`acceptSchedule\` FROM restaurant_settings WHERE id=1`)[0] as any;return isAcceptingNow({accepting:!!r?.accepting,acceptSchedule:Array.isArray(r?.acceptSchedule)?r.acceptSchedule as AcceptWindow[][]:null},berlinParts());}
+async function acceptingNow():Promise<boolean>{const r=(await sql`SELECT accepting,accept_schedule AS "acceptSchedule" FROM restaurant_settings WHERE id=1`)[0] as any;return isAcceptingNow({accepting:!!r?.accepting,acceptSchedule:Array.isArray(r?.acceptSchedule)?r.acceptSchedule as AcceptWindow[][]:null},berlinParts());}
 // Names of categories orderable right now (not hidden, and inside their Berlin schedule window).
 async function openCategoryNames():Promise<Set<string>>{
- const rows=await sql`SELECT name,hidden,schedule_enabled AS \`scheduleEnabled\`,days,from_time AS \`fromTime\`,to_time AS \`toTime\` FROM menu_categories`;
+ const rows=await sql`SELECT name,hidden,schedule_enabled AS "scheduleEnabled",days,from_time AS "fromTime",to_time AS "toTime" FROM menu_categories`;
  const now=berlinParts();
  return new Set((rows as MenuCategory[]).filter(c=>isCategoryOpen({...c,days:Array.isArray(c.days)?c.days:[]},now)).map(c=>c.name));
 }
@@ -50,7 +50,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
   if(action==='session'&&req.method==='GET')return res.status(200).json({authenticated:authorized()});
   if(action.startsWith('admin-')&&!authorized())return res.status(401).json({error:'Authentication required'});
   if(!process.env.DATABASE_URL)return res.status(503).json({error:'Database unavailable'});
-  const limit=async(bucket:string,max:number)=>{const key=createHash('sha256').update(bucket+':'+String(req.headers['x-real-ip']||'unknown')).digest('hex');await sql`INSERT INTO rate_limits(\`key\`,hits,expires_at) VALUES(${key},1,NOW()+INTERVAL 5 MINUTE) ON DUPLICATE KEY UPDATE hits=IF(expires_at<NOW(),1,hits+1),expires_at=IF(expires_at<NOW(),NOW()+INTERVAL 5 MINUTE,expires_at)`;const rows=await sql`SELECT hits FROM rate_limits WHERE \`key\`=${key}`;return Number(rows[0].hits)<=max};
+  const limit=async(bucket:string,max:number)=>{const key=createHash('sha256').update(bucket+':'+String(req.headers['x-real-ip']||'unknown')).digest('hex');const rows=await sql`INSERT INTO rate_limits(key,hits,expires_at) VALUES(${key},1,now()+interval '5 minutes') ON CONFLICT(key) DO UPDATE SET hits=CASE WHEN rate_limits.expires_at<now() THEN 1 ELSE rate_limits.hits+1 END,expires_at=CASE WHEN rate_limits.expires_at<now() THEN now()+interval '5 minutes' ELSE rate_limits.expires_at END RETURNING hits`;return Number(rows[0].hits)<=max};
   if(action==='login'&&req.method==='POST'){
    if(!await limit('login',10))return res.status(429).json({error:'Too many attempts'});
    const password=process.env.ADMIN_PASSWORD||'';if(!adminConfigured(password,secret,options.minimumPasswordLength))return res.status(503).json({error:'Admin not configured'});
@@ -60,13 +60,13 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
   if(action==='logout'&&req.method==='POST'){res.setHeader('Set-Cookie','tl_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');return res.json({ok:true})}
   if(action==='image'&&req.method==='GET'){
    const id=z.string().min(1).max(60).safeParse(req.query.id);if(!id.success)return res.status(400).json({error:'Invalid image ID'});
-   const rows=await sql`SELECT image FROM menu_items WHERE id=${id.data} AND available=1`;
+   const rows=await sql`SELECT image FROM menu_items WHERE id=${id.data} AND available=true`;
    const match=/^data:image\/(webp|png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(rows[0]?.image||''));
    if(!match)return res.status(404).json({error:'Image unavailable'});
    res.setHeader('Content-Type','image/'+match[1]);res.setHeader('X-Content-Type-Options','nosniff');res.end(Buffer.from(match[2],'base64'));return;
   }
-  if(action==='menu'&&req.method==='GET'){const open=await openCategoryNames();const ig=await itemGroups();const rows=await sql`SELECT * FROM menu_items WHERE available=1 ORDER BY id`;return res.json((rows as any[]).filter(x=>open.has(x.category)).map((x:any)=>({id:x.id,name:x.name,category:x.category,description:x.description,image:x.image.startsWith('data:')?'/api/index?action=image&id='+encodeURIComponent(x.id):x.image,price:Number(x.price_cents)/100,sale:x.sale_cents===null?null:Number(x.sale_cents)/100,optionGroups:ig.get(x.id)||[],i18n:x.i18n??null})))}
-  if(action==='restaurant'&&req.method==='GET'){const r=(await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS \`acceptSchedule\` FROM restaurant_settings WHERE id=1`)[0] as any;const now=berlinParts();return res.json({name:r.name,address:r.address,phone:r.phone,preparation_minutes:r.preparation_minutes,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null,acceptingNow:isAcceptingNow({accepting:!!r.accepting,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null},now)});}
+  if(action==='menu'&&req.method==='GET'){const open=await openCategoryNames();const ig=await itemGroups();const rows=await sql`SELECT * FROM menu_items WHERE available=true ORDER BY id`;return res.json((rows as any[]).filter(x=>open.has(x.category)).map((x:any)=>({id:x.id,name:x.name,category:x.category,description:x.description,image:x.image.startsWith('data:')?'/api/index?action=image&id='+encodeURIComponent(x.id):x.image,price:Number(x.price_cents)/100,sale:x.sale_cents===null?null:Number(x.sale_cents)/100,optionGroups:ig.get(x.id)||[],i18n:x.i18n??null})))}
+  if(action==='restaurant'&&req.method==='GET'){const r=(await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS "acceptSchedule" FROM restaurant_settings WHERE id=1`)[0] as any;const now=berlinParts();return res.json({name:r.name,address:r.address,phone:r.phone,preparation_minutes:r.preparation_minutes,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null,acceptingNow:isAcceptingNow({accepting:!!r.accepting,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null},now)});}
   if(action==='admin-summary'&&req.method==='GET'){
    const parsed=z.iso.date().safeParse(req.query.date);if(!parsed.success)return res.status(400).json({error:'Invalid date'});
    const {start,end}=berlinDayRangeUtc(parsed.data);
@@ -85,7 +85,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
     const cat=await sql`SELECT 1 FROM menu_categories WHERE name=${x.category}`;
     if(req.method==='POST'){
      if(!cat.length)return res.status(409).json({ok:false});
-     const r=await sql`INSERT IGNORE INTO menu_items(id,name,category,description,image,price_cents,sale_cents,available,i18n) VALUES(${x.id},${x.name},${x.category},${x.description},${x.image},${x.price_cents},${x.sale_cents},${x.available},${x.i18n===null?null:JSON.stringify(x.i18n)})`;
+     const r=await sql`INSERT INTO menu_items(id,name,category,description,image,price_cents,sale_cents,available,i18n) VALUES(${x.id},${x.name},${x.category},${x.description},${x.image},${x.price_cents},${x.sale_cents},${x.available},${x.i18n===null?null:JSON.stringify(x.i18n)}) ON CONFLICT DO NOTHING`;
      if(r.affectedRows)await setItemGroups(x.id,x.optionGroupIds);
      return res.status(r.affectedRows?201:409).json({ok:!!r.affectedRows});
     }
@@ -97,8 +97,8 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    }
   }
   if(action==='admin-categories'){
-   if(req.method==='GET')return res.json(await sql`SELECT name,hidden,schedule_enabled AS \`scheduleEnabled\`,days,from_time AS \`fromTime\`,to_time AS \`toTime\` FROM menu_categories ORDER BY name`);
-   if(req.method==='POST'){const parsed=categoryInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid category'});const r=await sql`INSERT IGNORE INTO menu_categories(name) VALUES(${parsed.data.name})`;return res.status(r.affectedRows?201:409).json({ok:!!r.affectedRows})}
+   if(req.method==='GET')return res.json(await sql`SELECT name,hidden,schedule_enabled AS "scheduleEnabled",days,from_time AS "fromTime",to_time AS "toTime" FROM menu_categories ORDER BY name`);
+   if(req.method==='POST'){const parsed=categoryInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid category'});const r=await sql`INSERT INTO menu_categories(name) VALUES(${parsed.data.name}) ON CONFLICT DO NOTHING`;return res.status(r.affectedRows?201:409).json({ok:!!r.affectedRows})}
    if(req.method==='PATCH'){const parsed=categoryUpdateInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid category'});const x=parsed.data;const exists=await sql`SELECT 1 FROM menu_categories WHERE name=${x.name}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE menu_categories SET hidden=${x.hidden},schedule_enabled=${x.scheduleEnabled},days=${JSON.stringify(x.days)},from_time=${x.fromTime},to_time=${x.toTime} WHERE name=${x.name}`;return res.status(200).json({ok:true})}
   }
   if(action==='admin-option-groups'){
@@ -107,7 +107,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    if(req.method==='POST'||req.method==='PUT'){
     const parsed=optionGroupInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid option group'});
     const g=parsed.data;
-    if(req.method==='POST'){const r=await sql`INSERT IGNORE INTO option_groups(id,name,min_select,max_select) VALUES(${g.id},${g.name},${g.minSelect},${g.maxSelect})`;if(!r.affectedRows)return res.status(409).json({ok:false});}
+    if(req.method==='POST'){const r=await sql`INSERT INTO option_groups(id,name,min_select,max_select) VALUES(${g.id},${g.name},${g.minSelect},${g.maxSelect}) ON CONFLICT DO NOTHING`;if(!r.affectedRows)return res.status(409).json({ok:false});}
     else{const exists=await sql`SELECT 1 FROM option_groups WHERE id=${g.id}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE option_groups SET name=${g.name},min_select=${g.minSelect},max_select=${g.maxSelect} WHERE id=${g.id}`;}
     await sql`DELETE FROM options WHERE group_id=${g.id}`;
     let pos=0;for(const o of g.options)await sql`INSERT INTO options(id,group_id,name,price_cents,position) VALUES(${o.id},${g.id},${o.name},${o.price_cents},${pos++})`;
@@ -115,18 +115,18 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    }
   }
   if(action==='admin-settings'){
-   if(req.method==='GET'){const r=(await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS \`acceptSchedule\` FROM restaurant_settings WHERE id=1`)[0] as any;return res.json({name:r.name,address:r.address,phone:r.phone,preparation_minutes:r.preparation_minutes,accepting:!!r.accepting,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null});}
+   if(req.method==='GET'){const r=(await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS "acceptSchedule" FROM restaurant_settings WHERE id=1`)[0] as any;return res.json({name:r.name,address:r.address,phone:r.phone,preparation_minutes:r.preparation_minutes,accepting:!!r.accepting,acceptSchedule:Array.isArray(r.acceptSchedule)?r.acceptSchedule:null});}
    if(req.method==='PUT'){const parsed=restaurantInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid restaurant settings'});const x=parsed.data;await sql`UPDATE restaurant_settings SET name=${x.name},address=${x.address},phone=${x.phone},preparation_minutes=${x.preparation_minutes},accepting=${x.accepting},accept_schedule=${x.acceptSchedule===null?null:JSON.stringify(x.acceptSchedule)} WHERE id=1`;return res.status(200).json({ok:true})}
   }
   if(action==='admin-promotions'){
-   if(req.method==='GET')return res.json(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS \`orderMode\`,customer,once_per_customer AS \`oncePerCustomer\`,exclusive,display,days,from_time AS \`fromTime\`,to_time AS \`toTime\`,coupon,active,used FROM promotions ORDER BY created_at DESC`);
+   if(req.method==='GET')return res.json(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS "orderMode",customer,once_per_customer AS "oncePerCustomer",exclusive,display,days,from_time AS "fromTime",to_time AS "toTime",coupon,active,used FROM promotions ORDER BY created_at DESC`);
    if(req.method==='PATCH'){const parsed=z.object({id:z.string().min(1).max(60),active:z.boolean()}).strict().safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid toggle'});const exists=await sql`SELECT 1 FROM promotions WHERE id=${parsed.data.id}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE promotions SET active=${parsed.data.active} WHERE id=${parsed.data.id}`;return res.status(200).json({ok:true})}
    if(req.method==='DELETE'){const parsed=z.object({id:z.string().min(1).max(60)}).strict().safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid promotion'});const r=await sql`DELETE FROM promotions WHERE id=${parsed.data.id}`;return res.status(r.affectedRows?200:404).json({ok:!!r.affectedRows})}
    if(req.method==='POST'||req.method==='PUT'){
     const parsed=promotionInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid promotion'});
     const x=parsed.data;
     if(req.method==='POST'){
-     const r=await sql`INSERT IGNORE INTO promotions(id,name,description,type,percent,amount_cents,min_order_cents,order_mode,customer,once_per_customer,exclusive,display,days,from_time,to_time,coupon,active) VALUES(${x.id},${x.name},${x.description},${x.type},${x.percent},${x.amount_cents},${x.min_order_cents},${x.orderMode},${x.customer},${x.oncePerCustomer},${x.exclusive},${x.display},${JSON.stringify(x.days)},${x.fromTime},${x.toTime},${x.coupon},${x.active})`;
+     const r=await sql`INSERT INTO promotions(id,name,description,type,percent,amount_cents,min_order_cents,order_mode,customer,once_per_customer,exclusive,display,days,from_time,to_time,coupon,active) VALUES(${x.id},${x.name},${x.description},${x.type},${x.percent},${x.amount_cents},${x.min_order_cents},${x.orderMode},${x.customer},${x.oncePerCustomer},${x.exclusive},${x.display},${JSON.stringify(x.days)},${x.fromTime},${x.toTime},${x.coupon},${x.active}) ON CONFLICT DO NOTHING`;
      return res.status(r.affectedRows?201:409).json({ok:!!r.affectedRows});
     }
     const exists=await sql`SELECT 1 FROM promotions WHERE id=${x.id}`;if(!exists.length)return res.status(404).json({ok:false});
@@ -135,7 +135,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    }
   }
   if(action==='promotions'&&req.method==='GET'){
-   return res.json(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS \`orderMode\`,display,days,from_time AS \`fromTime\`,to_time AS \`toTime\`,active FROM promotions WHERE active=1 AND customer='any' AND display IN ('always','limited') AND type IN ('cart_percent','cart_amount') AND order_mode IN ('any','pickup')`);
+   return res.json(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS "orderMode",display,days,from_time AS "fromTime",to_time AS "toTime",active FROM promotions WHERE active=true AND customer='any' AND display IN ('always','limited') AND type IN ('cart_percent','cart_amount') AND order_mode IN ('any','pickup')`);
   }
   if(action==='orders'&&req.method==='POST'){
    const parsed=orderInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid order'});
@@ -145,7 +145,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    if(!await limit('order',10))return res.status(429).json({error:'Too many orders'});
    if(!await acceptingNow())return res.status(409).json({error:'Not accepting orders'});
    const open=await openCategoryNames();
-   const catalog=(await sql`SELECT id,name,category,COALESCE(sale_cents,price_cents) AS price FROM menu_items WHERE available=1`).filter((x:any)=>open.has(x.category));
+   const catalog=(await sql`SELECT id,name,category,COALESCE(sale_cents,price_cents) AS price FROM menu_items WHERE available=true`).filter((x:any)=>open.has(x.category));
    const ig=await itemGroups();
    const lines:{id:string;name:string;quantity:number;unitCents:number;note?:string;options:{id:string;name:string;price_cents:number}[]}[]=[];
    for(const i of input.items){
@@ -155,7 +155,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
     lines.push({id:i.id,name:item.name,quantity:i.quantity,unitCents:Number(item.price)+priced.surchargeCents,options:priced.snapshot,...(i.note?{note:i.note}:{})});
    }
    const subtotal=lines.reduce((sum,x)=>sum+x.unitCents*x.quantity,0),id=randomUUID();
-   let candidates=(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS \`orderMode\`,customer,once_per_customer AS \`oncePerCustomer\`,exclusive,display,days,from_time AS \`fromTime\`,to_time AS \`toTime\`,coupon,active,used FROM promotions WHERE active=1`) as unknown as Promotion[];
+   let candidates=(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS "orderMode",customer,once_per_customer AS "oncePerCustomer",exclusive,display,days,from_time AS "fromTime",to_time AS "toTime",coupon,active,used FROM promotions WHERE active=true`) as unknown as Promotion[];
    if(input.mode==='table')candidates=candidates.filter(p=>p.customer==='any'&&!p.oncePerCustomer);
    if(candidates.some(p=>p.customer!=='any'||p.oncePerCustomer)){
     const returning=(await sql`SELECT 1 FROM orders WHERE phone=${input.phone} LIMIT 1`).length>0;
@@ -165,14 +165,14 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    const nowBerlin=berlinParts();
    const best=pickAutoPromotion(candidates,{day:nowBerlin.day,time:nowBerlin.time,subtotalCents:subtotal,orderMode:input.mode??'pickup'});
    const discount=best?best.discountCents:0,total=subtotal-discount;
-   await sql`INSERT INTO orders(id,idempotency_key,request_hash,customer_name,phone,address,table_number,note,items,total_cents,discount_cents,promotion_id) VALUES(${id},${input.key},${hash},${input.name},${input.phone},${input.address},${input.tableNumber??null},${input.note},${JSON.stringify(lines)},${total},${discount},${best?best.promo.id:null}) ON DUPLICATE KEY UPDATE idempotency_key=idempotency_key`;
+   await sql`INSERT INTO orders(id,idempotency_key,request_hash,customer_name,phone,address,table_number,note,items,total_cents,discount_cents,promotion_id) VALUES(${id},${input.key},${hash},${input.name},${input.phone},${input.address},${input.tableNumber??null},${input.note},${JSON.stringify(lines)},${total},${discount},${best?best.promo.id:null}) ON CONFLICT(idempotency_key) DO NOTHING`;
    const row=(await sql`SELECT id,total_cents,request_hash FROM orders WHERE idempotency_key=${input.key}`)[0];
    if(row.request_hash!==hash)return res.status(409).json({error:'Idempotency conflict'});
    if(best&&row.id===id)await sql`UPDATE promotions SET used=used+1 WHERE id=${best.promo.id}`;
    return res.status(201).json({id:row.id,total:Number(row.total_cents)/100,discount:discount/100});
   }
   if(action==='admin-orders'&&authorized()){
-   if(req.method==='GET')return res.json(await sql`SELECT id,customer_name,phone,address,table_number AS \`tableNumber\`,note,items,total_cents,status,created_at FROM orders ORDER BY created_at DESC LIMIT 200`);
+   if(req.method==='GET')return res.json(await sql`SELECT id,customer_name,phone,address,table_number AS "tableNumber",note,items,total_cents,status,created_at FROM orders ORDER BY created_at DESC LIMIT 200`);
    if(req.method==='PATCH'){const parsed=z.object({id:z.uuid(),status:z.enum(['NEW','PREPARING','READY','DONE','CANCELLED'])}).safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid status or order ID'});const {id,status}=parsed.data;const exists=await sql`SELECT 1 FROM orders WHERE id=${id}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE orders SET status=${status} WHERE id=${id}`;return res.status(200).json({ok:true})}
   }
   return res.status(action.startsWith('admin')?401:404).json({error:'Not available'});

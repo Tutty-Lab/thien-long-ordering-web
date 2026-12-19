@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "engines": {"node": ">=22"},
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "tsx watch server/main.ts",
     "build": "tsc --noEmit -p tsconfig.server.json && tsc -p tsconfig.build.json",
@@ -13,6 +15,16 @@
     "db:down": "docker compose down",
     "db:migrate": "tsx --env-file=.env.development.local scripts/migrate.ts"
   },
-  "dependencies": {"mysql2": "^3.26.0", "sharp": "^0.35.5", "zod": "^4.6.7"},
-  "devDependencies": {"@types/node": "^26.6.6", "tsx": "^4.23.15", "typescript": "^5.9.3"}
+  "dependencies": {
+    "mysql2": "^3.26.0",
+    "pg": "^8.23.1",
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
 }

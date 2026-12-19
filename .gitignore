@@ -6,3 +6,7 @@ dist/
 *.log
 .playwright-cli/
 output/
+/frontend-build/
+/frontend.tar
+/web/
+/.vercel/

@@ -1,0 +1,13 @@
+frontend-build
+frontend.tar
+dist
+node_modules
+.env*
+.git
+.vercel
+evidence
+tests
+docs
+*.md
+db/mysql
+db/seed.json

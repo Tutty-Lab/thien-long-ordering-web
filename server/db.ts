@@ -1,36 +1,14 @@
-import mysql from 'mysql2/promise';
+import {Pool} from 'pg';
+let pool:Pool|undefined;
 
-// Single shared pool. DATABASE_URL is a mysql:// connection string (local Docker in dev,
-// Hostinger MySQL in production). TINYINT(1) is surfaced as a real boolean so callers keep
-// using true/false; dates are read/written as UTC (timezone 'Z').
-let pool:mysql.Pool|null=null;
-export function getPool():mysql.Pool{
- if(!pool){
-  const url=process.env.DATABASE_URL;
-  if(!url)throw new Error('DATABASE_URL required');
-  pool=mysql.createPool({
-   uri:url,
-   timezone:'Z',
-   dateStrings:false,
-   connectionLimit:10,
-   // MySQL 8.4 defaults to caching_sha2_password; allow key retrieval for non-TLS links
-   // (loopback dev, or a trusted private link to Hostinger MySQL). Prefer TLS in production.
-   allowPublicKeyRetrieval:true,
-   typeCast(field,next){
-    if(field.type==='TINY'&&field.length===1){const v=field.string();return v===null?null:v==='1';}
-    return next();
-   },
-  });
- }
- return pool;
-}
-
-// Tagged-template query. `${value}` becomes a bound `?` parameter.
-// Returns rows for SELECT, or a ResultSetHeader (affectedRows/insertId) for writes.
 export async function sql(strings:TemplateStringsArray,...values:unknown[]):Promise<any>{
- const text=strings.join('?');
- const [result]=await getPool().query(text,values);
- return result;
+ if(!pool){
+  if(!process.env.DATABASE_URL)throw Error('DATABASE_URL required');
+  pool=new Pool({connectionString:process.env.DATABASE_URL,max:3,idleTimeoutMillis:10000,connectionTimeoutMillis:7000});
+ }
+ const query=strings.reduce((text,part,i)=>text+'$'+i+part);
+ const result=await pool.query(query,values);
+ return result.fields.length ? result.rows : {affectedRows:result.rowCount};
 }
 
-export async function endPool():Promise<void>{if(pool){await pool.end();pool=null;}}
+export async function endPool(){await pool?.end();pool=undefined}

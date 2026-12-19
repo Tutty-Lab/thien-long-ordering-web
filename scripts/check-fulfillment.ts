@@ -16,7 +16,7 @@ async function call(action:string,body?:Record<string,unknown>){
  return {status,data};
 }
 try{
- const [item]=await sql`SELECT id FROM menu_items WHERE available=1 LIMIT 1`;
+ const [item]=await sql`SELECT id FROM menu_items WHERE available=true LIMIT 1`;
  const items=[{id:item.id,quantity:1,note:'Ít cay'}];
  const pickup=await call('orders',{key:randomUUID(),mode:'pickup',name:'Test',phone:'12345678',items});
  const order={key:randomUUID(),mode:'table',tableNumber:'A2',items};
