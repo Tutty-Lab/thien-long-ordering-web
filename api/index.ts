@@ -147,31 +147,32 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    const open=await openCategoryNames();
    const catalog=(await sql`SELECT id,name,category,COALESCE(sale_cents,price_cents) AS price FROM menu_items WHERE available=1`).filter((x:any)=>open.has(x.category));
    const ig=await itemGroups();
-   const lines:{id:string;name:string;quantity:number;unitCents:number;options:{id:string;name:string;price_cents:number}[]}[]=[];
+   const lines:{id:string;name:string;quantity:number;unitCents:number;note?:string;options:{id:string;name:string;price_cents:number}[]}[]=[];
    for(const i of input.items){
     const item=catalog.find((x:any)=>x.id===i.id);if(!item)return res.status(400).json({error:'Item unavailable'});
     const priced=priceOptions(ig.get(i.id)||[],i.options||[]);
     if('error' in priced)return res.status(400).json({error:priced.error});
-    lines.push({id:i.id,name:item.name,quantity:i.quantity,unitCents:Number(item.price)+priced.surchargeCents,options:priced.snapshot});
+    lines.push({id:i.id,name:item.name,quantity:i.quantity,unitCents:Number(item.price)+priced.surchargeCents,options:priced.snapshot,...(i.note?{note:i.note}:{})});
    }
    const subtotal=lines.reduce((sum,x)=>sum+x.unitCents*x.quantity,0),id=randomUUID();
    let candidates=(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS \`orderMode\`,customer,once_per_customer AS \`oncePerCustomer\`,exclusive,display,days,from_time AS \`fromTime\`,to_time AS \`toTime\`,coupon,active,used FROM promotions WHERE active=1`) as unknown as Promotion[];
+   if(input.mode==='table')candidates=candidates.filter(p=>p.customer==='any'&&!p.oncePerCustomer);
    if(candidates.some(p=>p.customer!=='any'||p.oncePerCustomer)){
     const returning=(await sql`SELECT 1 FROM orders WHERE phone=${input.phone} LIMIT 1`).length>0;
     const usedIds=candidates.some(p=>p.oncePerCustomer)?(await sql`SELECT DISTINCT promotion_id FROM orders WHERE phone=${input.phone} AND promotion_id IS NOT NULL`).map((r:any)=>String(r.promotion_id)):[];
     candidates=candidates.filter(p=>(p.customer==='any'||(p.customer==='new'?!returning:returning))&&!(p.oncePerCustomer&&usedIds.includes(p.id)));
    }
    const nowBerlin=berlinParts();
-   const best=pickAutoPromotion(candidates,{day:nowBerlin.day,time:nowBerlin.time,subtotalCents:subtotal,orderMode:'pickup'});
+   const best=pickAutoPromotion(candidates,{day:nowBerlin.day,time:nowBerlin.time,subtotalCents:subtotal,orderMode:input.mode??'pickup'});
    const discount=best?best.discountCents:0,total=subtotal-discount;
-   await sql`INSERT INTO orders(id,idempotency_key,request_hash,customer_name,phone,address,note,items,total_cents,discount_cents,promotion_id) VALUES(${id},${input.key},${hash},${input.name},${input.phone},${input.address},${input.note},${JSON.stringify(lines)},${total},${discount},${best?best.promo.id:null}) ON DUPLICATE KEY UPDATE idempotency_key=idempotency_key`;
+   await sql`INSERT INTO orders(id,idempotency_key,request_hash,customer_name,phone,address,table_number,note,items,total_cents,discount_cents,promotion_id) VALUES(${id},${input.key},${hash},${input.name},${input.phone},${input.address},${input.tableNumber??null},${input.note},${JSON.stringify(lines)},${total},${discount},${best?best.promo.id:null}) ON DUPLICATE KEY UPDATE idempotency_key=idempotency_key`;
    const row=(await sql`SELECT id,total_cents,request_hash FROM orders WHERE idempotency_key=${input.key}`)[0];
    if(row.request_hash!==hash)return res.status(409).json({error:'Idempotency conflict'});
    if(best&&row.id===id)await sql`UPDATE promotions SET used=used+1 WHERE id=${best.promo.id}`;
    return res.status(201).json({id:row.id,total:Number(row.total_cents)/100,discount:discount/100});
   }
   if(action==='admin-orders'&&authorized()){
-   if(req.method==='GET')return res.json(await sql`SELECT id,customer_name,phone,address,note,items,total_cents,status,created_at FROM orders ORDER BY created_at DESC LIMIT 200`);
+   if(req.method==='GET')return res.json(await sql`SELECT id,customer_name,phone,address,table_number AS \`tableNumber\`,note,items,total_cents,status,created_at FROM orders ORDER BY created_at DESC LIMIT 200`);
    if(req.method==='PATCH'){const parsed=z.object({id:z.uuid(),status:z.enum(['NEW','PREPARING','READY','DONE','CANCELLED'])}).safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid status or order ID'});const {id,status}=parsed.data;const exists=await sql`SELECT 1 FROM orders WHERE id=${id}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE orders SET status=${status} WHERE id=${id}`;return res.status(200).json({ok:true})}
   }
   return res.status(action.startsWith('admin')?401:404).json({error:'Not available'});

@@ -13,5 +13,6 @@ await runFile('004_category_schedule.sql');
 await runFile('005_accept_orders.sql');
 await runFile('006_option_groups.sql');
 await runFile('007_menu_i18n.sql');
+await runFile('008_order_table.sql');
 await pool.end();
-console.log('MySQL migrations 001..007 and initial catalog applied');
+console.log('MySQL migrations 001..008 and initial catalog applied');

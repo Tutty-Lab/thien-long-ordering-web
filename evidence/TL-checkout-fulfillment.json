@@ -1,0 +1,25 @@
+{
+  "task_id": "TL-checkout-fulfillment",
+  "specification": "Checkout comments 1–5, pickup and at-table ordering, per-dish notes and motion. Manual table entry.",
+  "reference": "https://thienlongparadies.de/ public FoodBooking menu, item instructions and pickup information",
+  "acceptance": {
+    "pickupWithoutCustomerAddress": true,
+    "manualTableNumber": true,
+    "decrementOneRemovesDish": true,
+    "quantityBelowPrice": true,
+    "perLineNotesInReceiptAndAdmin": true,
+    "staticRequiredHintRemoved": true
+  },
+  "frontend": {
+    "npm run test:checkout":{"passed":true,"widths":[320,390,497,691,812,881,1366],"orderPost":"mocked","motion":["reduce","no-preference"]},
+    "npm run test:admin":{"passed":true,"fixture":"Bàn A2, Không hành"},
+    "npm test": {"passed":5},
+    "npm run build":{"passed":true,"warning":"index and AdminPortal chunks over 500 kB"}
+  },
+  "backend": {
+    "npm test":{"passed":28},
+    "npm run build":{"passed":true},
+    "pwsh -NoProfile -File scripts/test-fulfillment.ps1":{"mysql":"8.4 isolated","migrations":"001..008","pickup":true,"table":true,"notes":true,"idempotency":true,"admin":true},
+    "developmentDatabase":"008 applied to local MySQL on port 3307"
+  }
+}

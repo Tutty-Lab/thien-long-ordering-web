@@ -77,7 +77,7 @@ export function isWithinWindow(promo:Pick<Promotion,'display'|'days'|'fromTime'|
  return promo.days.includes(now.day)&&now.time>=promo.fromTime&&now.time<promo.toTime;
 }
 
-export type ApplyContext={day:number;time:string;subtotalCents:number;orderMode:'pickup'|'delivery'};
+export type ApplyContext={day:number;time:string;subtotalCents:number;orderMode:'pickup'|'delivery'|'table'};
 
 function discountFor(promo:Promotion,subtotalCents:number):number{
  let raw=0;
