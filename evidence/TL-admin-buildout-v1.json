@@ -1,0 +1,99 @@
+{
+  "task_id": "TL-admin-buildout",
+  "branch": "feat/TL-admin-buildout",
+  "specification": "docs/restaurant/admin-buildout-spec.md",
+  "spec_sha256": "4c46a63f15b8eb78e3b90f3536353fa810ce672686248a641ff6f6fe05274447",
+  "implementation_reference": "docs/restaurant/admin-buildout-impl.md",
+  "implementation_reference_sha256": "db17da6c2e7f278b58e68381bdea05ea5ddad38d8cfbd323b813796c0334ce88",
+  "implementation_commits": {
+    "frontend": "0b9087ec2dff761bf735f6bc728b38b910678048",
+    "backend": "9103225310ccc512b8e0e1a9771fb6e7f018bac8"
+  },
+  "deferred": [
+    "TL-F25"
+  ],
+  "acceptance": [
+    {
+      "task_id": "TL-F19",
+      "acceptance_criteria": "Disabled by default, Berlin schedule and DST, idempotent reservations, atomic capacity and status transitions.",
+      "backend": "822166b",
+      "frontend": "226123c"
+    },
+    {
+      "task_id": "TL-F20",
+      "acceptance_criteria": "Draft isolation, block visibility and ordering, media, SEO metadata and prerender.",
+      "backend": "603fa92",
+      "frontend": "c51a253"
+    },
+    {
+      "task_id": "TL-F21",
+      "acceptance_criteria": "Multiple uploads, WebP, image metadata, reference protection across menu, page, blog and announcement.",
+      "backend": "b9b6a1f",
+      "frontend": "5874223"
+    },
+    {
+      "task_id": "TL-F22",
+      "acceptance_criteria": "Unique slugs, publication date, multilingual Markdown fallback, static HTML and sitemap.",
+      "backend": "fe29239",
+      "frontend": "8b7ba4b"
+    },
+    {
+      "task_id": "TL-F23",
+      "acceptance_criteria": "Contact validation, honeypot, throttling, unread count and read state.",
+      "backend": "e7ac54e",
+      "frontend": "f6870d3"
+    },
+    {
+      "task_id": "TL-F24",
+      "acceptance_criteria": "Berlin date boundaries, weekly buckets, zero totals, completed order revenue and CSV download.",
+      "backend": "1590ba8",
+      "frontend": "2daa11e"
+    },
+    {
+      "task_id": "TL-F26",
+      "acceptance_criteria": "Visibility window, translation fallback, dismissal persistence and media protection.",
+      "backend": "89902b4",
+      "frontend": "62da357"
+    }
+  ],
+  "checks": {
+    "contracts_identical": 7,
+    "prettier_new_files": "pass",
+    "git_diff_check": "pass",
+    "typescript_build": "pass"
+  },
+  "scope": "Application checks only. No harness gate approval, remote changes, production migration, cutover or deployment.",
+  "local": "MySQL 009-014 applied additively. Menu count 261. Reservation availability 403 and unauthenticated report 401. Preview uses demo data.",
+  "repository": "thienlong_backend",
+  "tests": {
+    "npm test": {
+      "passed": 32,
+      "failed": 0
+    },
+    "pwsh -NoProfile -File scripts/test-integration.ps1": {
+      "passed": true,
+      "databases": [
+        "MySQL 8.4",
+        "PostgreSQL 17"
+      ],
+      "migrations_per_database": 2,
+      "scripts": [
+        "scripts/check-fulfillment.ts",
+        "scripts/check-buildout.ts"
+      ]
+    }
+  },
+  "prior_failures": [
+    {
+      "local_log": "output/fulfillment2.log",
+      "issue": "Immediate post returned 404 when MySQL rounded the timestamp up.",
+      "resolution": "Write whole seconds when publishing now. Reruns passed."
+    },
+    {
+      "local_log": "output/units1.log",
+      "issue": "Link validation omitted control characters.",
+      "resolution": "Corrected range. Added regression coverage."
+    }
+  ],
+  "release_note": "Vercel build still pins the prior frontend revision and archive digest. Refresh both from an approved published frontend before release."
+}
