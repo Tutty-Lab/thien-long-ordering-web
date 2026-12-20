@@ -11,7 +11,7 @@ const db=new Client({connectionString,connectionTimeoutMillis:12000});
 try{
  await db.connect();
  await db.query("BEGIN; SET LOCAL lock_timeout='4s'; SET LOCAL statement_timeout='15s'");
- for(const file of ['001_neon.sql','002_admin.sql','003_promotions.sql','004_vercel_fulfillment.sql','009_media.sql','010_reservations.sql','011_pages.sql','012_posts.sql']){
+ for(const file of ['001_neon.sql','002_admin.sql','003_promotions.sql','004_vercel_fulfillment.sql','009_media.sql','010_reservations.sql','011_pages.sql','012_posts.sql','013_forms.sql']){
   const migration=await readFile('db/'+file,'utf8');
   await db.query(migration.replace(/^(BEGIN|COMMIT);\s*$/gm,''));
  }

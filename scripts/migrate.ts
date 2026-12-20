@@ -18,5 +18,6 @@ await runFile('009_media.sql');
 await runFile('010_reservations.sql');
 await runFile('011_pages.sql');
 await runFile('012_posts.sql');
+await runFile('013_forms.sql');
 await pool.end();
 console.log('MySQL migrations 001..008 and initial catalog applied');

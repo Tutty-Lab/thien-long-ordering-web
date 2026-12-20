@@ -2,16 +2,18 @@ import {reservations} from './reservations.js';
 import {sql} from './db.js';
 import {pages} from './pages.js';
 import {posts} from './posts.js';
+import {forms} from './forms.js';
 import {z} from 'zod';
 import type {VercelRequest,VercelResponse} from '../api/index.js';
 import {media} from './media.js';
 import {ApiError,type Route} from './feature-types.js';
 const actions:Record<string,Route>={
+ 'contact':forms,'admin-forms':forms,
  'posts':posts,'admin-posts':posts,
  'page':pages,'admin-page':pages,'admin-pages':pages,'admin-page-blocks':pages,
  'admin-counts':async(req,res)=>{
  if(req.method!=='GET')return;
- const [counts]=await sql`SELECT (SELECT COUNT(*) FROM reservations WHERE status='pending') AS reservations,0 AS forms`;
+ const [counts]=await sql`SELECT (SELECT COUNT(*) FROM reservations WHERE status='pending') AS reservations,(SELECT COUNT(*) FROM form_submissions WHERE status='new') AS forms`;
  return res.json({reservations:Number(counts.reservations),forms:Number(counts.forms)});
  },
  'reservations':reservations,'reservation-availability':reservations,'admin-reservations':reservations,'admin-reservation-settings':reservations,
