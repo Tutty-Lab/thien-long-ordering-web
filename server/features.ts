@@ -1,15 +1,16 @@
+import {reservations} from './reservations.js';
+import {sql} from './db.js';
 import {z} from 'zod';
 import type {VercelRequest,VercelResponse} from '../api/index.js';
 import {media} from './media.js';
-export type Route=(req:VercelRequest,res:VercelResponse)=>Promise<unknown>;
-export class ApiError extends Error{
- constructor(public status:number,message:string){ super(message) }
-}
-export function found<T>(value:T):NonNullable<T>{
- if(value==null)throw new ApiError(404,'Không tìm thấy dữ liệu');
- return value;
-}
+import {ApiError,type Route} from './feature-types.js';
 const actions:Record<string,Route>={
+ 'admin-counts':async(req,res)=>{
+ if(req.method!=='GET')return;
+ const [counts]=await sql`SELECT (SELECT COUNT(*) FROM reservations WHERE status='pending') AS reservations,0 AS forms`;
+ return res.json({reservations:Number(counts.reservations),forms:Number(counts.forms)});
+ },
+ 'reservations':reservations,'reservation-availability':reservations,'admin-reservations':reservations,'admin-reservation-settings':reservations,
  'admin-media':media,media,
 };
 export async function feature(req:VercelRequest,res:VercelResponse){

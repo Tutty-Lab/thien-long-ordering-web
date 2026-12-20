@@ -1,6 +1,7 @@
 import {normalizeImage} from '../server/image.js';
 import type { IncomingMessage,ServerResponse } from 'node:http';
-import {feature,ApiError} from '../server/features.js';
+import {ApiError} from '../server/feature-types.js';
+import {feature} from '../server/features.js';
 import {linkMedia} from '../server/media.js';
 import {transaction} from '../server/db.js';
 export type VercelRequest=Pick<IncomingMessage,'headers'|'method'> & {query:Record<string,string|string[]|undefined>;cookies:Record<string,string|undefined>;body:Record<string,unknown>};
@@ -54,6 +55,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
   if(action.startsWith('admin-')&&!authorized())return res.status(401).json({error:'Authentication required'});
   if(!process.env.DATABASE_URL)return res.status(503).json({error:'Database unavailable'});
   const limit=async(bucket:string,max:number)=>{const key=createHash('sha256').update(bucket+':'+String(req.headers['x-real-ip']||'unknown')).digest('hex');return (await recordHit(key))<=max};
+  if(req.method==='POST'&&['reservations','contact'].includes(action)&&!await limit(action,10))return res.status(429).json({error:'Too many requests'});
   if(await feature(req,res))return;
   if(action==='login'&&req.method==='POST'){
    if(!await limit('login',10))return res.status(429).json({error:'Too many attempts'});

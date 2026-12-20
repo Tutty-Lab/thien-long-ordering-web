@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import {z} from 'zod';
 import {sql,transaction} from './db.js';
 import {normalizeImage} from './image.js';
-import {ApiError,found,type Route} from './features.js';
+import {ApiError,found,type Route} from './feature-types.js';
 import {mediaUrl,mediaUpload,mediaAlt} from './media-contract.js';
 
 export async function linkMedia(kind:string,source:string,ids:string[]){
