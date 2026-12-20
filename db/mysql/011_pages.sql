@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS pages(
  published JSON, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS page_blocks(
+ INDEX idx_page_blocks_page_id(page_id,sort),
  id CHAR(36) PRIMARY KEY, page_id CHAR(36) NOT NULL, type VARCHAR(24) NOT NULL,
  sort INT NOT NULL, data JSON NOT NULL, visible TINYINT(1) DEFAULT TRUE,
  FOREIGN KEY(page_id) REFERENCES pages(id)

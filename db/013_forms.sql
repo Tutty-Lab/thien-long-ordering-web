@@ -4,3 +4,4 @@ CREATE TABLE IF NOT EXISTS form_submissions(
  status VARCHAR(16) NOT NULL DEFAULT 'new' CHECK(status IN ('new','read','archived')),
  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+CREATE INDEX IF NOT EXISTS idx_form_submissions_status ON form_submissions(status,created_at);

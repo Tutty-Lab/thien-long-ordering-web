@@ -8,3 +8,4 @@ CREATE TABLE IF NOT EXISTS page_blocks(
  sort INT NOT NULL, data JSONB NOT NULL, visible BOOLEAN DEFAULT TRUE,
  FOREIGN KEY(page_id) REFERENCES pages(id)
 );
+CREATE INDEX IF NOT EXISTS idx_page_blocks_page_id ON page_blocks(page_id,sort);
