@@ -11,7 +11,8 @@ async function serveStatic(dir:string,pathname:string,res:ServerResponse):Promis
  const rel=normalize(decodeURIComponent(pathname)).replace(/^([/\\])+/,'');
  if(rel.split(/[/\\]/).includes('..'))return false;
  const hasExt=!!extname(rel);
- const target=hasExt?join(dir,rel):join(dir,'index.html');
+ const page=join(dir,rel,'index.html');
+ const target=hasExt?join(dir,rel):page.startsWith(dir+sep)&&await stat(page).then(x=>x.isFile()).catch(()=>false)?page:join(dir,'index.html');
  if(hasExt&&(target+sep).indexOf(dir+sep)!==0)return false;
  try{
   const info=await stat(target);if(!info.isFile())throw new Error('nf');
