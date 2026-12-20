@@ -3,11 +3,13 @@ import {sql} from './db.js';
 import {pages} from './pages.js';
 import {posts} from './posts.js';
 import {forms} from './forms.js';
+import {reports} from './reports.js';
 import {z} from 'zod';
 import type {VercelRequest,VercelResponse} from '../api/index.js';
 import {media} from './media.js';
 import {ApiError,type Route} from './feature-types.js';
 const actions:Record<string,Route>={
+ 'admin-report':reports,
  'contact':forms,'admin-forms':forms,
  'posts':posts,'admin-posts':posts,
  'page':pages,'admin-page':pages,'admin-pages':pages,'admin-page-blocks':pages,
