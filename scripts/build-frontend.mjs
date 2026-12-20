@@ -4,8 +4,8 @@ import { access, cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const revision = '0e544d11235bc913d097098fa2d80fe262ad52db';
-const digest = '11d43226c090fca0525946bbe5f35f4dc6bb23e2f5b21d7983f34e5f0f0bca40';
+const revision = '938d4918695ac7c5af0383321a76c3bf0bcfe797';
+const digest = '6d461b5261d3a4f714fed7f2e02f6b41473cc2622a5d73c7a64877145baf3432';
 const url = 'https://codeload.github.com/Tutty-Lab/thien-long-frontend/tar.gz/' + revision;
 const cwd = await mkdtemp(join(tmpdir(), 'thienlong-ui-'));
 try {
