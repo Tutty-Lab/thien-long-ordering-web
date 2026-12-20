@@ -1,10 +1,12 @@
 import {reservations} from './reservations.js';
 import {sql} from './db.js';
+import {pages} from './pages.js';
 import {z} from 'zod';
 import type {VercelRequest,VercelResponse} from '../api/index.js';
 import {media} from './media.js';
 import {ApiError,type Route} from './feature-types.js';
 const actions:Record<string,Route>={
+ 'page':pages,'admin-page':pages,'admin-pages':pages,'admin-page-blocks':pages,
  'admin-counts':async(req,res)=>{
  if(req.method!=='GET')return;
  const [counts]=await sql`SELECT (SELECT COUNT(*) FROM reservations WHERE status='pending') AS reservations,0 AS forms`;
