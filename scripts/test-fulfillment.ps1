@@ -12,8 +12,12 @@ try{
  }
  node --import tsx scripts/migrate.ts
  if($LASTEXITCODE -ne 0){throw 'MySQL migration failed'}
+ node --import tsx scripts/migrate.ts
+ if($LASTEXITCODE -ne 0){throw 'Repeat MySQL migration failed'}
  node --import tsx scripts/check-fulfillment.ts
  if($LASTEXITCODE -ne 0){throw 'Order integration failed'}
+ node --import tsx scripts/check-buildout.ts
+ if($LASTEXITCODE -ne 0){throw 'Admin buildout integration failed'}
 }finally{
  docker stop $id | Out-Null
 }

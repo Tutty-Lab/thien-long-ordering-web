@@ -30,6 +30,8 @@ try{
  if((Invoke-TestSql "SELECT count(*) FROM menu_items WHERE id='2' OR (id='3' AND price_cents<>2101)") -ne '0'){throw 'Admin edits lost'}
  node --import tsx scripts/check-fulfillment.ts
  if($LASTEXITCODE -ne 0){throw 'Order integration failed'}
+ node --import tsx scripts/check-buildout.ts
+ if($LASTEXITCODE -ne 0){throw 'Admin buildout integration failed'}
 }finally{
  docker stop $id | Out-Null
 }

@@ -3,6 +3,7 @@
   "buildCommand": "node scripts/vercel-build.mjs",
   "outputDirectory": "web",
   "rewrites": [
+    { "source": "/blog/:slug", "destination": "/blog-shell.html" },
     {
       "source": "/checkout",
       "destination": "/app.html"

@@ -21,6 +21,7 @@ try {
   for (const key of ['PATH','HOME','TMP','TEMP','TMPDIR','SystemRoot','ComSpec','USERPROFILE','APPDATA','LOCALAPPDATA']) {
     if (process.env[key]) env[key] = process.env[key];
   }
+  if(process.env.PUBLIC_CONTENT_ORIGIN)env.PUBLIC_CONTENT_ORIGIN=new URL(process.env.PUBLIC_CONTENT_ORIGIN).origin;
   const options = { cwd, env, stdio: 'inherit' };
   execFileSync('tar', ['-xzf','frontend.tar.gz','--strip-components=1'], options);
   function npm(...args) {

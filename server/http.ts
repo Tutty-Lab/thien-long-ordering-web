@@ -12,7 +12,8 @@ async function serveStatic(dir:string,pathname:string,res:ServerResponse):Promis
  if(rel.split(/[/\\]/).includes('..'))return false;
  const hasExt=!!extname(rel);
  const page=join(dir,rel,'index.html');
- const target=hasExt?join(dir,rel):page.startsWith(dir+sep)&&await stat(page).then(x=>x.isFile()).catch(()=>false)?page:join(dir,'index.html');
+ const fallback=/^\/blog\/[a-z0-9-]+\/?$/.test(pathname)?'blog-shell.html':'index.html';
+ const target=hasExt?join(dir,rel):page.startsWith(dir+sep)&&await stat(page).then(x=>x.isFile()).catch(()=>false)?page:join(dir,fallback);
  if(hasExt&&(target+sep).indexOf(dir+sep)!==0)return false;
  try{
   const info=await stat(target);if(!info.isFile())throw new Error('nf');
@@ -51,6 +52,8 @@ export function createApiServer(options:HttpOptions){
     const setHeader=response.setHeader.bind(response);
     response.setHeader=((name:string,value:unknown)=>setHeader(name,name.toLowerCase()==='set-cookie'&&typeof value==='string'?value.replace(/; Secure/g,''):value as string)) as typeof response.setHeader;
    }
+   const peer=req.socket.remoteAddress||'unknown';
+   if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(peer)||!req.headers['x-real-ip'])req.headers['x-real-ip']=peer;
    await handler(Object.assign(req,{query:Object.fromEntries(url.searchParams),cookies,body}),response);
   }catch{if(!res.headersSent)response.status(500).json({error:'Server error'});else res.end();}
  });
