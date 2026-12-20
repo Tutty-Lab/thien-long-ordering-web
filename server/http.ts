@@ -42,7 +42,7 @@ export function createApiServer(options:HttpOptions){
   const response=Object.assign(res,{status(code:number){res.statusCode=code;return response;},json(value:unknown){res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(value));return response;}});
   try{
    let size=0;const chunks:Buffer[]=[];
-   for await(const chunk of req){const bytes=Buffer.from(chunk);size+=bytes.length;if(size>(url.searchParams.get('action')==='admin-menu'?262144:65536)){response.status(413).json({error:'Request too large'});return;}chunks.push(bytes);}
+   for await(const chunk of req){const bytes=Buffer.from(chunk);size+=bytes.length;if(size>(['admin-menu','admin-media','admin-posts','admin-page'].includes(url.searchParams.get('action')||'')?262144:65536)){response.status(413).json({error:'Request too large'});return;}chunks.push(bytes);}
    let body:Record<string,unknown>={};const raw=Buffer.concat(chunks).toString();
    if(raw){try{body=JSON.parse(raw);}catch{response.status(400).json({error:'Invalid JSON'});return;}}
    const cookies=Object.fromEntries((req.headers.cookie||'').split(';').filter(Boolean).map(x=>{const at=x.indexOf('=');return [x.slice(0,at).trim(),x.slice(at+1)];}));

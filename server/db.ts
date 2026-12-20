@@ -1,16 +1,33 @@
+import {AsyncLocalStorage} from 'node:async_hooks';
 import {Pool} from 'pg';
 import * as mysql from './mysql.js';
 let pool:Pool|undefined;
 const isMysql=()=>process.env.DATABASE_URL?.startsWith('mysql://');
 
-export async function sql(strings:TemplateStringsArray,...values:unknown[]):Promise<any>{
- if(isMysql())return mysql.sql(strings,...values);
+const active=new AsyncLocalStorage<{query:(text:string,args:unknown[])=>Promise<any>}>();
+export async function transaction<T>(work:()=>Promise<T>):Promise<T>{
+ if(active.getStore())return work();
+ const conn:{query:(text:string,values?:any[])=>Promise<any>;release:()=>void}=isMysql()?await mysql.getPool().getConnection():await postgres().connect();
+ try{
+  await conn.query('BEGIN');
+  const result=await active.run({query:(text,args)=>conn.query(text,args)},work);
+  await conn.query('COMMIT');
+  return result;
+ }catch(e){await conn.query('ROLLBACK');throw e}
+ finally{conn.release()}
+}
+function postgres(){
  if(!pool){
   if(!process.env.DATABASE_URL)throw Error('DATABASE_URL required');
   pool=new Pool({connectionString:process.env.DATABASE_URL,max:3,idleTimeoutMillis:10000,connectionTimeoutMillis:7000});
  }
+ return pool;
+}
+export async function sql(strings:TemplateStringsArray,...values:unknown[]):Promise<any>{
+ const session=active.getStore();
+ if(isMysql())return session?(await session.query(strings.join('?'),values))[0]:mysql.sql(strings,...values);
  const query=strings.reduce((text,part,i)=>text+'$'+i+part);
- const result=await pool.query(query,values);
+ const result=await (session??postgres()).query(query,values);
  return result.fields.length ? result.rows : {affectedRows:result.rowCount};
 }
 

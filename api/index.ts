@@ -1,7 +1,10 @@
 import {normalizeImage} from '../server/image.js';
 import type { IncomingMessage,ServerResponse } from 'node:http';
-type VercelRequest=Pick<IncomingMessage,'headers'|'method'> & {query:Record<string,string|string[]|undefined>;cookies:Record<string,string|undefined>;body:Record<string,unknown>};
-type VercelResponse=ServerResponse & {status(code:number):VercelResponse;json(body:unknown):VercelResponse};
+import {feature,ApiError} from '../server/features.js';
+import {linkMedia} from '../server/media.js';
+import {transaction} from '../server/db.js';
+export type VercelRequest=Pick<IncomingMessage,'headers'|'method'> & {query:Record<string,string|string[]|undefined>;cookies:Record<string,string|undefined>;body:Record<string,unknown>};
+export type VercelResponse=ServerResponse & {status(code:number):VercelResponse;json(body:unknown):VercelResponse};
 import { createHash,randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { availabilityInput,menuInput,categoryInput,categoryUpdateInput,restaurantInput,promotionInput,optionGroupInput } from '../server/admin-contracts.js';
@@ -51,6 +54,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
   if(action.startsWith('admin-')&&!authorized())return res.status(401).json({error:'Authentication required'});
   if(!process.env.DATABASE_URL)return res.status(503).json({error:'Database unavailable'});
   const limit=async(bucket:string,max:number)=>{const key=createHash('sha256').update(bucket+':'+String(req.headers['x-real-ip']||'unknown')).digest('hex');return (await recordHit(key))<=max};
+  if(await feature(req,res))return;
   if(action==='login'&&req.method==='POST'){
    if(!await limit('login',10))return res.status(429).json({error:'Too many attempts'});
    const password=process.env.ADMIN_PASSWORD||'';if(!adminConfigured(password,secret,options.minimumPasswordLength))return res.status(503).json({error:'Admin not configured'});
@@ -82,18 +86,24 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
     const parsed=menuInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid menu item'});
     const x=parsed.data;
     try{x.image=await normalizeImage(x.image)}catch{return res.status(400).json({error:'Invalid image. Use PNG, JPEG or WebP up to 128 KB.'})}
+    const code=await transaction(async()=>{
     const cat=await sql`SELECT 1 FROM menu_categories WHERE name=${x.category}`;
     if(req.method==='POST'){
-     if(!cat.length)return res.status(409).json({ok:false});
+     if(!cat.length)return 409;
      const r=await insertOnce`INSERT INTO menu_items(id,name,category,description,image,price_cents,sale_cents,available,i18n) VALUES(${x.id},${x.name},${x.category},${x.description},${x.image},${x.price_cents},${x.sale_cents},${x.available},${x.i18n===null?null:JSON.stringify(x.i18n)})`;
-     if(r.affectedRows)await setItemGroups(x.id,x.optionGroupIds);
-     return res.status(r.affectedRows?201:409).json({ok:!!r.affectedRows});
+     if(!r.affectedRows)return 409;
+     await linkMedia('menu',x.id,x.image.startsWith('/api/')?[x.image.split('&id=')[1]]:[]);
+     await setItemGroups(x.id,x.optionGroupIds);
+     return 201;
     }
-    if(!cat.length)return res.status(404).json({ok:false});
-    const exists=await sql`SELECT 1 FROM menu_items WHERE id=${x.id}`;if(!exists.length)return res.status(404).json({ok:false});
+    if(!cat.length)return 404;
+    const exists=await sql`SELECT 1 FROM menu_items WHERE id=${x.id}`;if(!exists.length)return 404;
     await sql`UPDATE menu_items SET name=${x.name},category=${x.category},description=${x.description},image=${x.image},price_cents=${x.price_cents},sale_cents=${x.sale_cents},i18n=${x.i18n===null?null:JSON.stringify(x.i18n)} WHERE id=${x.id}`;
+    await linkMedia('menu',x.id,x.image.startsWith('/api/')?[x.image.split('&id=')[1]]:[]);
     await setItemGroups(x.id,x.optionGroupIds);
-    return res.status(200).json({ok:true});
+    return 200;
+    });
+    return res.status(code).json({ok:code<300});
    }
   }
   if(action==='admin-categories'){
@@ -176,7 +186,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    if(req.method==='PATCH'){const parsed=z.object({id:z.uuid(),status:z.enum(['NEW','PREPARING','READY','DONE','CANCELLED'])}).safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid status or order ID'});const {id,status}=parsed.data;const exists=await sql`SELECT 1 FROM orders WHERE id=${id}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE orders SET status=${status} WHERE id=${id}`;return res.status(200).json({ok:true})}
   }
   return res.status(action.startsWith('admin')?401:404).json({error:'Not available'});
- }catch(error){console.error(JSON.stringify({correlationId,event:'request_failed',errorType:error instanceof Error?error.name:'Unknown'}));return res.status(503).json({error:'Service unavailable',correlationId})}
+ }catch(error){if(error instanceof ApiError)return res.status(error.status).json({error:error.message});console.error(JSON.stringify({correlationId,event:'request_failed',errorType:error instanceof Error?error.name:'Unknown'}));return res.status(503).json({error:'Service unavailable',correlationId})}
 }
 }
 export default createHandler();
