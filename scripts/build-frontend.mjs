@@ -4,8 +4,8 @@ import { access, cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const revision = '938d4918695ac7c5af0383321a76c3bf0bcfe797';
-const digest = '6d461b5261d3a4f714fed7f2e02f6b41473cc2622a5d73c7a64877145baf3432';
+const revision = '0addcec8f1bd45d7425272a5c64f1de32b43183c';
+const digest = '8a008465dad3556d7a46bcec9d943aae7084473dfc34c915c9dac4abdf790eb4';
 const url = 'https://codeload.github.com/Tutty-Lab/thien-long-frontend/tar.gz/' + revision;
 const cwd = await mkdtemp(join(tmpdir(), 'thienlong-ui-'));
 try {
@@ -31,7 +31,7 @@ try {
   npm('ci', '--no-audit', '--no-fund');
   npm('run', 'build');
   const dist = join(cwd, 'dist');
-  for (const page of ['index.html','app.html','online-bestellen/index.html','speisekarte/index.html']) {
+  for (const page of ['index.html','app.html','blog-shell.html','online-bestellen/index.html','speisekarte/index.html']) {
     await access(join(dist, page));
   }
   await cp(dist, 'web', { recursive: true });

@@ -1,0 +1,65 @@
+{
+  "task_id": "TL-release-0addcec",
+  "specification": "docs/restaurant/admin-buildout-spec.md",
+  "acceptance": [
+    "Publish F19–F24 and F26 together on main. Defer F25.",
+    "Verify backend packaging uses the matching GitHub frontend archive and includes the blog shell.",
+    "Pass application builds, unit tests, UI smoke tests and both disposable database suites."
+  ],
+  "details": "evidence/TL-admin-buildout-v1.json",
+  "frontend_revision": "0addcec8f1bd45d7425272a5c64f1de32b43183c",
+  "archive_sha256": "8a008465dad3556d7a46bcec9d943aae7084473dfc34c915c9dac4abdf790eb4",
+  "checks": {
+    "backend_build": "pass",
+    "frontend_build": "pass",
+    "prerendered_pages": 17,
+    "backend_unit_pass": 32,
+    "frontend_unit_pass": 7,
+    "databases": [
+      {
+        "engine": "mysql:",
+        "task_id": [
+          "TL-F19",
+          "TL-F20",
+          "TL-F21",
+          "TL-F22",
+          "TL-F23",
+          "TL-F24",
+          "TL-F26"
+        ],
+        "pass": true
+      },
+      {
+        "engine": "postgresql:",
+        "task_id": [
+          "TL-F19",
+          "TL-F20",
+          "TL-F21",
+          "TL-F22",
+          "TL-F23",
+          "TL-F24",
+          "TL-F26"
+        ],
+        "pass": true
+      }
+    ],
+    "ui": {
+      "widths": [
+        1489,
+        1044,
+        390,
+        320
+      ],
+      "adminViews": 7,
+      "previewRequests": 0,
+      "popupDismissal": true,
+      "contact": true,
+      "blog": true,
+      "disabledBooking": true,
+      "bookingRequest": true,
+      "mediaMultiUpload": true,
+      "reportDownload": true
+    }
+  },
+  "warning": "Vite reports two chunks over 500 kB."
+}
