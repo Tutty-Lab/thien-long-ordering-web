@@ -83,6 +83,17 @@ export function initialize(storage: DurableObjectStorage) {
       seedMenu(db);
       db.exec('INSERT INTO migrations VALUES (6)');
     }
+    if (version < 7) {
+      // Remove the earlier Codex seed's items (ids like "fb-...") that the real catalog replaces,
+      // then drop any category/option rows left without an item. The real catalog uses "<cat>-NNN" ids.
+      db.exec("DELETE FROM menu_items WHERE id LIKE 'fb-%'");
+      db.exec('DELETE FROM menu_categories WHERE name NOT IN (SELECT DISTINCT category FROM menu_items)');
+      db.exec('DELETE FROM item_option_groups WHERE item_id NOT IN (SELECT id FROM menu_items)');
+      db.exec('DELETE FROM options WHERE group_id NOT IN (SELECT group_id FROM item_option_groups)');
+      db.exec('DELETE FROM option_groups WHERE id NOT IN (SELECT group_id FROM item_option_groups)');
+      seedMenu(db);
+      db.exec('INSERT INTO migrations VALUES (7)');
+    }
   });
 }
 
