@@ -10,3 +10,5 @@ output/
 /frontend.tar
 /web/
 /.vercel/
+/.wrangler/
+.dev.vars*

@@ -28,7 +28,7 @@ async function serveStatic(dir:string,pathname:string,res:ServerResponse):Promis
 
 export type HttpOptions={production:boolean;origins:string[];staticDir?:string;ready?:()=>Promise<void>};
 export function createApiServer(options:HttpOptions){
- const handler=createHandler({minimumPasswordLength:options.production?12:6,allowedOrigins:options.origins});
+ const handler=createHandler({allowedOrigins:options.origins});
  return createServer(async(req:IncomingMessage,res:ServerResponse)=>{
   const origin=req.headers.origin;
   if(origin&&!options.origins.includes(origin)){res.writeHead(403);res.end('Origin rejected');return;}

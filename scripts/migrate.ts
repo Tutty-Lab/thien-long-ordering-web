@@ -20,5 +20,6 @@ await runFile('011_pages.sql');
 await runFile('012_posts.sql');
 await runFile('013_forms.sql');
 await runFile('014_announcements.sql');
+await runFile('015_admin_credentials.sql');
 await pool.end();
-console.log('MySQL migrations 001..014 and initial catalog applied');
+console.log('MySQL migrations 001..015 and initial catalog applied');

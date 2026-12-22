@@ -1,4 +1,6 @@
 import sharp from 'sharp';
+export const dimensions=(bytes:Buffer)=>sharp(bytes).metadata();
+export const thumbnail=(bytes:Buffer)=>sharp(bytes).resize(240,240,{fit:'inside',withoutEnlargement:true}).webp().toBuffer();
 export const MAX_IMAGE_BYTES=128*1024;
 export async function normalizeImage(value:string):Promise<string>{
  if(!value.startsWith('data:'))return value;

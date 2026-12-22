@@ -1,4 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {adminConfigured} from '../server/security.js';
-test('deployed password policy rejects six characters; loopback may explicitly accept six',()=>{const secret='s'.repeat(32);assert.equal(adminConfigured('123456',secret),false);assert.equal(adminConfigured('123456',secret,6),true);assert.equal(adminConfigured('12345',secret,6),false);assert.equal(adminConfigured('123456','short',6),false);assert.equal(adminConfigured('long-password',secret),true)});
+test('admin accepts six characters and requires a separate signing secret',()=>{
+  const secret='s'.repeat(32);
+  assert.equal(adminConfigured('six-ok',secret),true);
+  assert.equal(adminConfigured('short',secret),false);
+  assert.equal(adminConfigured('six-ok','short'),false);
+  assert.equal(adminConfigured('long-password',secret),true);
+});

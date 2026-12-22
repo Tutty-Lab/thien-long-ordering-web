@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import sharp from 'sharp';
 import { z } from 'zod';
 import { sql, transaction } from './db.js';
-import { normalizeImage } from './image.js';
+import { normalizeImage, dimensions, thumbnail } from './image.js';
 import { ApiError, found, type Route } from './feature-types.js';
 import { mediaUrl, mediaUpload, mediaAlt } from './media-contract.js';
 
@@ -24,7 +23,7 @@ export const media: Route = async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.end(
       req.query.size === 'thumb'
-        ? await sharp(row.data).resize(240, 240, { fit: 'inside', withoutEnlargement: true }).webp().toBuffer()
+        ? await thumbnail(row.data)
         : row.data,
     );
   }
@@ -56,7 +55,7 @@ export const media: Route = async (req, res) => {
       throw new ApiError(400, 'Chọn PNG, JPEG hoặc WebP tối đa 128 KB sau nén.');
     }
     const data = Buffer.from(image.split(',')[1], 'base64');
-    const { width, height } = await sharp(data).metadata();
+    const { width, height } = await dimensions(data);
     await sql`INSERT INTO media(id,filename,mime,bytes,width,height,alt,data) VALUES(${id},${x.filename},'image/webp',${data.length},${width},${height},${JSON.stringify(x.alt)},${data})`;
     return res.status(201).json({
       id,

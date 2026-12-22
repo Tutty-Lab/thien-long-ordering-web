@@ -1,0 +1,21 @@
+{
+  "task_id": "TL-ADMIN-ACTIVATION",
+  "specification": "Enable Cloudflare admin authentication through Vite and preserve the existing order pause.",
+  "acceptance": ["Successful login request through 127.0.0.1:5174", "Unauthenticated API remains protected", "No order activation or catalog change"],
+  "production": {
+    "worker": "thien-long-api",
+    "version": "8b65ec60-92a9-4f89-9ec8-63136da23ea5",
+    "loginViaLocalProxyHttp": 200,
+    "unauthenticatedOrdersHttp": 401,
+    "catalogCount": 261,
+    "acceptingNow": false,
+    "liveBrowserSessionAfterReload": "unverified"
+  },
+  "validation": {
+    "unitTestsPassed": 32,
+    "integration": ["mysql", "postgresql", "worker sqlite"],
+    "isolatedBrowserLoginAndReloadWithFixtureCookie": "pass",
+    "productionReadSmoke": "pass",
+    "diagnostics": ["First PowerShell GET timed out. Node GET passed on both hosts.", "Playwright APIRequestContext did not replay Secure cookie over HTTP at 127.0.0.1. Reproduced separately with synthetic cookie. Chromium accepted the same attributes on loopback."]
+  }
+}

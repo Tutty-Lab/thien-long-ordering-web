@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "thien-long-api",
+  "main": "dist/worker.mjs",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "build": {"command":"node worker/build.mjs","watch_dir":["worker","server","api"]},
+  "durable_objects": {"bindings":[{"name":"RESTAURANT","class_name":"Restaurant"}]},
+  "migrations": [{"tag":"v1","new_sqlite_classes":["Restaurant"]}]
+}

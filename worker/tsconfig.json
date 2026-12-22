@@ -1,0 +1,5 @@
+{
+  "extends":"../tsconfig.server.json",
+  "compilerOptions":{"resolveJsonModule":true,"module":"ESNext","moduleResolution":"Bundler","types":["node","@cloudflare/workers-types"]},
+  "include":["./*.ts"]
+}

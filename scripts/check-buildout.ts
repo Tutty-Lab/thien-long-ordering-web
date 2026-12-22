@@ -5,17 +5,44 @@ import sharp from 'sharp';
 import { createApiServer } from '../server/http.js';
 import { endPool, sql } from '../server/db.js';
 import { dayOf } from '../server/reservations.js';
-const db = new URL(process.env.DATABASE_URL!);
+const worker = process.argv.includes('--worker');
+const db = new URL(worker ? 'sqlite://127.0.0.1/tl_fulfillment_test' : process.env.DATABASE_URL!);
 assert.equal(db.hostname, '127.0.0.1');
 assert.equal(db.pathname, '/tl_fulfillment_test');
 process.env.SESSION_SECRET = randomUUID();
 process.env.ADMIN_PASSWORD = randomUUID();
 const server = createApiServer({ production: false, origins: [] });
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const addr = server.address();
-assert(addr && typeof addr === 'object');
-const root = 'http://127.0.0.1:' + addr.port + '/api/index?action=';
+let simulator: import('miniflare').Miniflare | undefined;
+let root: string;
+if (worker) {
+  const { Miniflare, convertV4MiniflareOptions } = await import('miniflare');
+  const { readdirSync } = await import('node:fs');
+  const config = (bindings:Record<string,string>) => convertV4MiniflareOptions({
+    host:'127.0.0.1', port:0, bindings,
+    modules:[{type:'ESModule',path:'output/worker/worker.js'},
+      ...readdirSync('output/worker').filter(x=>x.endsWith('.wasm')).map(x=>({type:'CompiledWasm' as const,path:'output/worker/'+x}))],
+    compatibilityDate:'2026-06-01',compatibilityFlags:['nodejs_compat'],
+    durableObjects:{RESTAURANT:{className:'Restaurant',useSQLite:true}},
+  });
+  const locked = new Miniflare(config({}));
+  try {
+    const origin = (await locked.ready).origin;
+    const endpoint = origin+'/api/index?action=';
+    assert.equal((await (await fetch(endpoint+'menu')).json()).length,261);
+    assert.equal((await (await fetch(endpoint+'restaurant')).json()).acceptingNow,false);
+    assert.equal((await fetch(endpoint+'orders',{method:'POST'})).status,503);
+    assert.equal((await fetch(endpoint+'login',{method:'POST'})).status,503);
+    assert.equal((await fetch(endpoint+'login',{method:'POST',headers:{Origin:'https://example.org'}})).status,403);
+  } finally { await locked.dispose(); }
+  simulator = new Miniflare(config({SESSION_SECRET:process.env.SESSION_SECRET,ADMIN_PASSWORD:process.env.ADMIN_PASSWORD}));
+  root = (await simulator.ready).origin + '/api/index?action=';
+} else {
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const addr = server.address();
+  assert(addr && typeof addr === 'object');
+  root = 'http://127.0.0.1:' + addr.port + '/api/index?action=';
+}
 let cookie = '';
 async function call(action: string, method = 'GET', body?: unknown, expected = 200) {
   const r = await fetch(root + action, {
@@ -29,7 +56,8 @@ async function call(action: string, method = 'GET', body?: unknown, expected = 2
     expected,
     method + ' ' + action + ' got ' + r.status + ' ' + (data?.error || '') + ' ' + (data?.field || ''),
   );
-  if (action === 'login') cookie = r.headers.get('set-cookie')!.split(';')[0];
+  if (action === 'admin-password' && r.ok) assert.match(r.headers.get('set-cookie')??'', /tl_admin=;.*Max-Age=0/);
+  if (action === 'login' && r.ok) cookie = r.headers.get('set-cookie')!.split(';')[0];
   return data;
 }
 try {
@@ -49,6 +77,22 @@ try {
   ])
     await call(action, 'GET', undefined, 401);
   await call('login', 'POST', { username: 'admin', password: process.env.ADMIN_PASSWORD });
+  if (worker) {
+    assert.equal((await call('menu')).length,261);
+    const order = {key: randomUUID(),name:'Test',phone:'0123456789',items:[{id:'1',quantity:1}]};
+    const settings = await call('admin-settings');
+    assert.equal(settings.accepting,false);
+    assert.equal((await call('restaurant')).acceptingNow,false);
+    await call('orders','POST',order,409);
+    await call('admin-settings','PUT',{...settings,accepting:true});
+    assert.equal((await call('restaurant')).acceptingNow,true);
+    const result = await call('orders','POST',order,201);
+    assert.equal(result.total,11.5);
+    assert.equal((await call('orders','POST',order)).id,result.id);
+    await call('orders','POST',{key:randomUUID(),mode:'table',tableNumber:'3',items:order.items},201);
+    await call('admin-page&slug=home','PUT',{status:'invalid'},400);
+    assert.equal((await call('admin-pages&slug=home')).id,undefined,'rollback after failed page insert');
+  }
   const data =
     'data:image/png;base64,' +
     (
@@ -169,8 +213,9 @@ try {
   assert.deepEqual(await call('admin-counts'), { reservations: 1, forms: 1 });
   await call('admin-reservations&id=' + id, 'PATCH', { status: 'confirmed' });
   assert.equal((await call('admin-reservations&from=' + next + '&to=' + next + '&status=confirmed'))[0].id, id);
-  const [o] = await sql`SELECT id,total_cents FROM orders LIMIT 1`;
-  await sql`UPDATE orders SET status='DONE' WHERE id=${o.id}`;
+  const [o] = worker ? await call('admin-orders') : await sql`SELECT id,total_cents FROM orders LIMIT 1`;
+  if (worker) await call('admin-orders','PATCH',{id:o.id,status:'DONE'});
+  else await sql`UPDATE orders SET status='DONE' WHERE id=${o.id}`;
   const result = await call('admin-report&from=' + today + '&to=' + next + '&granularity=week');
   assert.equal(result.revenueCents, o.total_cents);
   assert.equal(result.orderCount, 2);
@@ -182,14 +227,39 @@ try {
   assert.deepEqual(await call('admin-counts'), { reservations: 0, forms: 0 });
   for (let i = 0; i < 8; i++) await call('contact', 'POST', {}, 400);
   await call('contact', 'POST', contact, 429);
+  const oldPassword=process.env.ADMIN_PASSWORD;
+  const newPassword=randomUUID().slice(0,6);
+  const change = (currentPassword:string,next:string,status:number) =>
+    call('admin-password','POST',{currentPassword,newPassword:next},status);
+  const priorCookie=cookie;
+  cookie='';
+  await change(oldPassword,newPassword,401);
+  cookie=priorCookie;
+  await change('incorrect',newPassword,403);
+  await change(oldPassword,'short',400);
+  await change(oldPassword,newPassword,200);
+  await call('admin-orders','GET',undefined,401);
+  await call('login','POST',{username:'admin',password:oldPassword},401);
+  await call('login','POST',{username:'admin',password:newPassword});
+  await call('admin-counts');
+  const replacement=randomUUID();
+  await change(newPassword,replacement,200);
+  await call('admin-counts','GET',undefined,401);
+  await call('login','POST',{username:'admin',password:newPassword},401);
+  await call('login','POST',{username:'admin',password:replacement});
+  await call('admin-counts');
+  await change(replacement,replacement,400);
+  await change(replacement,randomUUID(),429);
+  await call('admin-counts');
   console.log(
     JSON.stringify({
       engine: db.protocol,
-      task_id: ['TL-F19', 'TL-F20', 'TL-F21', 'TL-F22', 'TL-F23', 'TL-F24', 'TL-F26'],
+      task_id: ['TL-F19', 'TL-F20', 'TL-F21', 'TL-F22', 'TL-F23', 'TL-F24', 'TL-F26','TL-ADMIN-PASSWORD'],
       pass: true,
     }),
   );
 } finally {
-  server.close();
+  if (simulator) await simulator.dispose();
+  else server.close();
   await endPool();
 }

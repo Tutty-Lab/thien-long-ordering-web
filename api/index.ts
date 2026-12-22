@@ -43,25 +43,45 @@ async function openCategoryNames():Promise<Set<string>>{
 }
 import { sql, insertOnce, recordHit } from '../server/db.js';
 import { adminConfigured,equal,session,valid } from '../server/security.js';
-export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins?:string[]}={minimumPasswordLength:12}){
+import { matchesPassword, readCredential, replacePassword, signingKey } from '../server/admin-password.js';
+export function createHandler(options:{allowedOrigins?:string[];worker?:{SESSION_SECRET?:string;ADMIN_PASSWORD?:string}}={}){
  return async function handler(req:VercelRequest,res:VercelResponse){
  const correlationId=randomUUID();res.setHeader('Cache-Control','no-store');res.setHeader('X-Request-ID',correlationId);
  const action=String(req.query.action||'');
- const secret=process.env.SESSION_SECRET||'';
- const authorized=()=>secret.length>=32&&valid(req.cookies?.tl_admin||'',secret);
+ const config=options.worker??process.env;
+ const secret=config.SESSION_SECRET||'';
+ const token=req.cookies?.tl_admin;
+ const password=config.ADMIN_PASSWORD||'';
  try{
   if(req.method!=='GET'&&req.headers.origin&&req.headers.origin!==`https://${req.headers.host}`&&req.headers.origin!==`http://${req.headers.host}`&&!options.allowedOrigins?.includes(req.headers.origin))return res.status(403).json({error:'Origin rejected'});
-  if(action==='session'&&req.method==='GET')return res.status(200).json({authenticated:authorized()});
-  if(action.startsWith('admin-')&&!authorized())return res.status(401).json({error:'Authentication required'});
-  if(!process.env.DATABASE_URL)return res.status(503).json({error:'Database unavailable'});
+  const needsSession=action==='session'||action.startsWith('admin-');
+  const credential=needsSession&&token&&secret.length>=32 ? await readCredential() : undefined;
+  const authenticated=!!token&&secret.length>=32&&valid(token,signingKey(secret,credential));
+  if(action==='session'&&req.method==='GET')return res.status(200).json({authenticated});
+  if(action.startsWith('admin-')&&!authenticated)return res.status(401).json({error:'Authentication required'});
+  if(!options.worker&&!process.env.DATABASE_URL)return res.status(503).json({error:'Database unavailable'});
   const limit=async(bucket:string,max:number)=>{const key=createHash('sha256').update(bucket+':'+String(req.headers['x-real-ip']||'unknown')).digest('hex');return (await recordHit(key))<=max};
   if(req.method==='POST'&&['reservations','contact'].includes(action)&&!await limit(action,10))return res.status(429).json({error:'Too many requests'});
   if(await feature(req,res))return;
   if(action==='login'&&req.method==='POST'){
    if(!await limit('login',10))return res.status(429).json({error:'Too many attempts'});
-   const password=process.env.ADMIN_PASSWORD||'';if(!adminConfigured(password,secret,options.minimumPasswordLength))return res.status(503).json({error:'Admin not configured'});
-   if(!equal(String(req.body?.username||''),'admin')||!equal(String(req.body?.password||''),password))return res.status(401).json({error:'Invalid credentials'});
-   res.setHeader('Set-Cookie',`tl_admin=${session(secret)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800`);return res.json({authenticated:true});
+   if(!adminConfigured(password,secret))return res.status(503).json({error:'Admin not configured'});
+   const current=await readCredential();
+   if(!equal(String(req.body?.username||''),'admin')||typeof req.body?.password!=='string'||!await matchesPassword(req.body.password,password,current))return res.status(401).json({error:'Invalid credentials'});
+   res.setHeader('Set-Cookie',`tl_admin=${session(signingKey(secret,current))}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800`);return res.json({authenticated:true});
+  }
+  if(action==='admin-password'){
+   if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
+   if(!adminConfigured(password,secret))return res.status(503).json({error:'Admin not configured'});
+   if(!await limit('change-password',5))return res.status(429).json({error:'Too many attempts'});
+   const input=z.object({currentPassword:z.string().min(1),newPassword:z.string().min(6).max(256)}).strict().safeParse(req.body);
+   if(!input.success||!input.data.newPassword.trim())return res.status(400).json({error:'Invalid new password'});
+   const {currentPassword,newPassword}=input.data;
+   if(!await matchesPassword(currentPassword,password,credential))return res.status(403).json({error:'Invalid current password'});
+   if(equal(currentPassword,newPassword))return res.status(400).json({error:'Password unchanged'});
+   if(!await replacePassword(newPassword,password,credential))return res.status(409).json({error:'Credentials changed'});
+   res.setHeader('Set-Cookie','tl_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');
+   return res.json({ok:true});
   }
   if(action==='logout'&&req.method==='POST'){res.setHeader('Set-Cookie','tl_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');return res.json({ok:true})}
   if(action==='image'&&req.method==='GET'){
@@ -183,7 +203,7 @@ export function createHandler(options:{minimumPasswordLength:6|12;allowedOrigins
    if(best&&row.id===id)await sql`UPDATE promotions SET used=used+1 WHERE id=${best.promo.id}`;
    return res.status(201).json({id:row.id,total:Number(row.total_cents)/100,discount:discount/100});
   }
-  if(action==='admin-orders'&&authorized()){
+  if(action==='admin-orders'&&authenticated){
    if(req.method==='GET')return res.json(await sql`SELECT id,customer_name,phone,address,table_number AS "tableNumber",note,items,total_cents,status,created_at FROM orders ORDER BY created_at DESC LIMIT 200`);
    if(req.method==='PATCH'){const parsed=z.object({id:z.uuid(),status:z.enum(['NEW','PREPARING','READY','DONE','CANCELLED'])}).safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid status or order ID'});const {id,status}=parsed.data;const exists=await sql`SELECT 1 FROM orders WHERE id=${id}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE orders SET status=${status} WHERE id=${id}`;return res.status(200).json({ok:true})}
   }

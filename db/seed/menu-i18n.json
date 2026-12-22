@@ -1,0 +1,5398 @@
+{
+ "restaurant": "Thien Long Paradies",
+ "subtitle": "Sushi Bar & Asia Restaurant",
+ "source": "media/2026/02/ThienLong-Speisekarte.Stand280226.pdf",
+ "source_date": "2026-02-28",
+ "language": "de",
+ "currency": "EUR",
+ "notes": "Transcribed from the official print menu PDF (vector text). OCR ligature artifacts corrected (fl/ff/fi). Prices in euros. price = single price; variants[] = sub-options with own price; prices{} = size-dependent (e.g. 0.2l/0.4l). allergens use the legend keys below. 'spicy' flags chili/scharf dishes.",
+ "allergen_legend": {
+  "A": "Geschmacksverstärker",
+  "1": "Weizen (Gluten)",
+  "2": "koffeinhaltig",
+  "3": "Eier",
+  "4": "farbstoffhaltig",
+  "5": "Konservierungsstoffe und Antioxidationsmittel",
+  "6": "Soja",
+  "7": "Milch / Laktose",
+  "8": "Erdnüsse"
+ },
+ "opening_hours": {
+  "mon_thu": [
+   "11:00-15:00",
+   "16:30-22:00"
+  ],
+  "fri": [
+   "11:00-22:00"
+  ],
+  "sat_sun_holiday": [
+   "12:00-22:00"
+  ]
+ },
+ "contact": {
+  "tel": "07321 - 925 1054",
+  "tel_fax": "07321 - 925 1053",
+  "website": "www.thienlongparadies.de",
+  "social": "Thienlongparadies"
+ },
+ "side_change_surcharge_eur": 2.0,
+ "categories": [
+  {
+   "id": "vorspeisen",
+   "name": {
+    "de": "Vorspeisen",
+    "vi": "Khai vị",
+    "en": "Starters"
+   },
+   "items": [
+    {
+     "code": "S1",
+     "name": {
+      "de": "Miso Suppe",
+      "vi": "Súp miso",
+      "en": "Miso soup"
+     },
+     "desc": {
+      "de": "Tofu, Seetang, Lauchzwiebeln & Miso-Paste",
+      "vi": "Đậu phụ, rong biển, hành lá & tương miso",
+      "en": "Tofu, seaweed, spring onions & miso paste"
+     },
+     "price": 4.9,
+     "allergens": [
+      "6"
+     ]
+    },
+    {
+     "code": "S2",
+     "name": {
+      "de": "Miso Sake Suppe",
+      "vi": "Súp miso cá hồi",
+      "en": "Miso salmon soup"
+     },
+     "desc": {
+      "de": "Lachs, Seetang, Lauchzwiebeln & Miso-Paste",
+      "vi": "Cá hồi, rong biển, hành lá & tương miso",
+      "en": "Salmon, seaweed, spring onions & miso paste"
+     },
+     "price": 5.9,
+     "allergens": [
+      "6"
+     ]
+    },
+    {
+     "code": "S3",
+     "name": {
+      "de": "Goma Wakame Algensalat",
+      "vi": "Gỏi rong biển Goma Wakame",
+      "en": "Goma Wakame seaweed salad"
+     },
+     "price": 6.9,
+     "allergens": [
+      "6"
+     ]
+    },
+    {
+     "code": "S5",
+     "name": {
+      "de": "Edamame",
+      "vi": "Edamame",
+      "en": "Edamame"
+     },
+     "desc": {
+      "de": "Grüne Sojabohnen, blanchiert",
+      "vi": "Đậu nành xanh, chần",
+      "en": "Green soybeans, blanched"
+     },
+     "price": 6.9,
+     "allergens": [
+      "6"
+     ]
+    },
+    {
+     "code": "S6",
+     "name": {
+      "de": "Panierte Garnelen (5 Stk.)",
+      "vi": "Tôm tẩm bột chiên (5 con)",
+      "en": "Breaded prawns (5 pcs.)"
+     },
+     "desc": {
+      "de": "mit süß-scharfer Chili-Soße",
+      "vi": "với sốt ớt chua cay",
+      "en": "with sweet & spicy chili sauce"
+     },
+     "price": 7.9,
+     "allergens": [
+      "1"
+     ],
+     "spicy": true
+    },
+    {
+     "code": "01",
+     "name": {
+      "de": "Peking Suppe",
+      "vi": "Súp Peking (chua cay)",
+      "en": "Peking soup (hot & sour)"
+     },
+     "price": 4.9,
+     "allergens": [
+      "3"
+     ]
+    },
+    {
+     "code": "02",
+     "name": {
+      "de": "Wan Tan Suppe",
+      "vi": "Súp hoành thánh",
+      "en": "Wonton soup"
+     },
+     "price": 5.9,
+     "allergens": [
+      "1"
+     ]
+    },
+    {
+     "code": "03",
+     "name": {
+      "de": "Gemüsesuppe",
+      "vi": "Súp rau",
+      "en": "Vegetable soup"
+     },
+     "price": 4.9
+    },
+    {
+     "code": "04",
+     "name": {
+      "de": "Hühnerfleisch-Suppe",
+      "vi": "Súp gà",
+      "en": "Chicken soup"
+     },
+     "price": 5.5
+    },
+    {
+     "code": "05",
+     "name": {
+      "de": "Krabben Chips",
+      "vi": "Bánh phồng tôm",
+      "en": "Prawn crackers"
+     },
+     "price": 4.5
+    },
+    {
+     "code": "06",
+     "name": {
+      "de": "Mini Frühlingsrollen (8 Stk.)",
+      "vi": "Nem mini (8 cuốn)",
+      "en": "Mini spring rolls (8 pcs.)"
+     },
+     "desc": {
+      "de": "vegetarisch",
+      "vi": "chay",
+      "en": "vegetarian"
+     },
+     "price": 5.9,
+     "vegetarian": true
+    },
+    {
+     "code": "07",
+     "name": {
+      "de": "Frühlingsrollen (2 Stk.)",
+      "vi": "Nem (2 cuốn)",
+      "en": "Spring rolls (2 pcs.)"
+     },
+     "desc": {
+      "de": "mit Putenfleisch",
+      "vi": "với thịt gà tây",
+      "en": "with turkey"
+     },
+     "price": 6.9
+    },
+    {
+     "code": "08",
+     "name": {
+      "de": "Sate Hühnchen-Spieß",
+      "vi": "Xiên gà sa tế",
+      "en": "Satay chicken skewer"
+     },
+     "desc": {
+      "de": "mit Erdnusssoße",
+      "vi": "với sốt đậu phộng",
+      "en": "with peanut sauce"
+     },
+     "price": 6.9,
+     "allergens": [
+      "7",
+      "8"
+     ]
+    },
+    {
+     "code": "09",
+     "name": {
+      "de": "Gebackener Wan Tan (6 Stk.)",
+      "vi": "Hoành thánh chiên (6 cái)",
+      "en": "Deep-fried wontons (6 pcs.)"
+     },
+     "price": 6.9,
+     "allergens": [
+      "5"
+     ]
+    },
+    {
+     "code": "10",
+     "name": {
+      "de": "Gemischter Salat",
+      "vi": "Salad trộn",
+      "en": "Mixed salad"
+     },
+     "desc": {
+      "de": "mit Joghurt-Dressing",
+      "vi": "với sốt sữa chua",
+      "en": "with yoghurt dressing"
+     },
+     "price": 5.5,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "11",
+     "name": {
+      "de": "Hühnchen-Salat",
+      "vi": "Gỏi gà",
+      "en": "Chicken salad"
+     },
+     "desc": {
+      "de": "mit Joghurt-Dressing",
+      "vi": "với sốt sữa chua",
+      "en": "with yoghurt dressing"
+     },
+     "price": 6.5,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "12",
+     "name": {
+      "de": "Gebackener Hühnchenfleisch-Salat",
+      "vi": "Gỏi gà chiên giòn",
+      "en": "Deep-fried chicken salad"
+     },
+     "price": 6.9,
+     "allergens": [
+      "1",
+      "7"
+     ]
+    },
+    {
+     "code": "13",
+     "name": {
+      "de": "Garnelensalat",
+      "vi": "Gỏi tôm",
+      "en": "Prawn salad"
+     },
+     "desc": {
+      "de": "mit Joghurt-Dressing",
+      "vi": "với sốt sữa chua",
+      "en": "with yoghurt dressing"
+     },
+     "price": 6.9,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "14",
+     "name": {
+      "de": "Vietnamesischer Salat",
+      "vi": "Gỏi Việt Nam",
+      "en": "Vietnamese salad"
+     },
+     "desc": {
+      "de": "verschiedene Salate mit vielen frischen vietnam.- & deutschen Kräutern & Limetten-Dressing",
+      "vi": "các loại salad với nhiều rau thơm Việt & Đức tươi & sốt chanh",
+      "en": "various salads with many fresh Vietnamese & German herbs & lime dressing"
+     },
+     "variants": [
+      {
+       "label": {
+        "de": "A - ohne Fleisch",
+        "vi": "A - không thịt",
+        "en": "A - without meat"
+       },
+       "price": 7.9
+      },
+      {
+       "label": {
+        "de": "B - mit zartem Hühnchenbrustfilet",
+        "vi": "B - với ức gà mềm",
+        "en": "B - with tender chicken breast"
+       },
+       "price": 9.9
+      },
+      {
+       "label": {
+        "de": "C - mit zarten Rinderfleischscheibchen",
+        "vi": "C - với thịt bò thái lát mềm",
+        "en": "C - with tender sliced beef"
+       },
+       "price": 10.9
+      },
+      {
+       "label": {
+        "de": "D - mit Garnelen",
+        "vi": "D - với tôm",
+        "en": "D - with prawns"
+       },
+       "price": 11.9
+      }
+     ]
+    },
+    {
+     "code": "16",
+     "name": {
+      "de": "Sommerrollen",
+      "vi": "Gỏi cuốn",
+      "en": "Summer rolls"
+     },
+     "desc": {
+      "de": "frische Sommerrollen aus zartem Reispapier gefüllt mit Reisbandnudeln, Saisonsalat, Erdnüsse, frische Kräuter und Limettendressing",
+      "vi": "gỏi cuốn tươi từ bánh tráng mỏng cuốn bún, salad theo mùa, đậu phộng, rau thơm tươi và sốt chanh",
+      "en": "fresh summer rolls in soft rice paper filled with rice noodles, seasonal salad, peanuts, fresh herbs and lime dressing"
+     },
+     "allergens": [
+      "7",
+      "8"
+     ],
+     "variants": [
+      {
+       "label": {
+        "de": "A - Tofu",
+        "vi": "A - Đậu phụ",
+        "en": "A - Tofu"
+       },
+       "price": 5.9
+      },
+      {
+       "label": {
+        "de": "B - mit zartem Hühnchenbrustfilet",
+        "vi": "B - với ức gà mềm",
+        "en": "B - with tender chicken breast"
+       },
+       "price": 6.5
+      },
+      {
+       "label": {
+        "de": "C - mit panierten Hühnchen",
+        "vi": "C - với gà tẩm bột chiên",
+        "en": "C - with breaded chicken"
+       },
+       "price": 6.9
+      },
+      {
+       "label": {
+        "de": "D - mit panierten Garnelen",
+        "vi": "D - với tôm tẩm bột chiên",
+        "en": "D - with breaded prawns"
+       },
+       "price": 7.9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grosse_vorspeisen",
+   "name": {
+    "de": "Große Vorspeisen (für 2 Personen)",
+    "vi": "Khai vị lớn (cho 2 người)",
+    "en": "Large Starters (for 2 persons)"
+   },
+   "items": [
+    {
+     "code": "15A",
+     "name": {
+      "de": "Große Vorspeise A",
+      "vi": "Khai vị lớn A",
+      "en": "Large Starter A"
+     },
+     "desc": {
+      "de": "Krabben-Chips, 4 Mini-Frühlingsrollen (vegetarisch), 4 gebackene Wan-Tan",
+      "vi": "Bánh phồng tôm, 4 nem mini (chay), 4 hoành thánh chiên",
+      "en": "Prawn crackers, 4 mini spring rolls (vegetarian), 4 deep-fried wontons"
+     },
+     "price": 11.8,
+     "price_per_person": 5.9
+    },
+    {
+     "code": "15B",
+     "name": {
+      "de": "Große Vorspeise B",
+      "vi": "Khai vị lớn B",
+      "en": "Large Starter B"
+     },
+     "desc": {
+      "de": "2 Frühlingsrollen (mit Pute), 4 gebackene Wan-Tan, 4 panierte Garnelen",
+      "vi": "2 nem (thịt gà tây), 4 hoành thánh chiên, 4 tôm tẩm bột chiên",
+      "en": "2 spring rolls (turkey), 4 deep-fried wontons, 4 breaded prawns"
+     },
+     "price": 15.8,
+     "price_per_person": 7.9
+    }
+   ]
+  },
+  {
+   "id": "thai_suppen",
+   "name": {
+    "de": "Thailändische Suppen",
+    "vi": "Súp Thái",
+    "en": "Thai Soups"
+   },
+   "items": [
+    {
+     "code": "T1",
+     "name": {
+      "de": "Tom Yam Gai",
+      "vi": "Tom Yam Gai",
+      "en": "Tom Yam Gai"
+     },
+     "desc": {
+      "de": "Thailändische Hühnerfleisch-Suppe",
+      "vi": "Súp gà Thái",
+      "en": "Thai chicken soup"
+     },
+     "price": 5.9,
+     "spicy": true
+    },
+    {
+     "code": "T2",
+     "name": {
+      "de": "Tom Yam Gung",
+      "vi": "Tom Yam Gung",
+      "en": "Tom Yam Gung"
+     },
+     "desc": {
+      "de": "Thailändische Garnelen-Suppe",
+      "vi": "Súp tôm Thái",
+      "en": "Thai prawn soup"
+     },
+     "price": 6.9,
+     "spicy": true
+    },
+    {
+     "code": "T3",
+     "name": {
+      "de": "Tom Kha Gai",
+      "vi": "Tom Kha Gai",
+      "en": "Tom Kha Gai"
+     },
+     "desc": {
+      "de": "Hühnerfleisch-Suppe mit Kokosmilch, Zucchini & Champignons",
+      "vi": "Súp gà với nước cốt dừa, bí ngòi & nấm",
+      "en": "Chicken soup with coconut milk, zucchini & mushrooms"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ],
+     "spicy": true
+    },
+    {
+     "code": "T4",
+     "name": {
+      "de": "Tom Kha Gung",
+      "vi": "Tom Kha Gung",
+      "en": "Tom Kha Gung"
+     },
+     "desc": {
+      "de": "Garnelen-Suppe mit Kokosmilch, Zucchini & Champignons",
+      "vi": "Súp tôm với nước cốt dừa, bí ngòi & nấm",
+      "en": "Prawn soup with coconut milk, zucchini & mushrooms"
+     },
+     "price": 6.9,
+     "allergens": [
+      "7"
+     ],
+     "spicy": true
+    },
+    {
+     "code": "T5",
+     "name": {
+      "de": "Tom Kha Tofu",
+      "vi": "Tom Kha Tofu",
+      "en": "Tom Kha Tofu"
+     },
+     "desc": {
+      "de": "Tofu-Suppe mit Kokosmilch, Zucchini & Champignons",
+      "vi": "Súp đậu phụ với nước cốt dừa, bí ngòi & nấm",
+      "en": "Tofu soup with coconut milk, zucchini & mushrooms"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ],
+     "spicy": true
+    },
+    {
+     "code": "T6",
+     "name": {
+      "de": "Ca Hoi Suppe",
+      "vi": "Súp cá hồi",
+      "en": "Salmon soup"
+     },
+     "desc": {
+      "de": "mit Lachs, Champignons & Thai-Gewürzen",
+      "vi": "với cá hồi, nấm & gia vị Thái",
+      "en": "with salmon, mushrooms & Thai spices"
+     },
+     "price": 5.9,
+     "spicy": true
+    }
+   ]
+  },
+  {
+   "id": "vietnam_gerichte",
+   "name": {
+    "de": "Vietnamesische Gerichte",
+    "vi": "Món Việt Nam",
+    "en": "Vietnamese Dishes"
+   },
+   "items": [
+    {
+     "code": "V1",
+     "name": {
+      "de": "Pho Ga",
+      "vi": "Phở gà",
+      "en": "Pho Ga (chicken pho)"
+     },
+     "desc": {
+      "de": "Traditionelle Reisbandnudelsuppe mit Hühnerbrustfilet, frischem Koriander & Lauchzwiebeln",
+      "vi": "Phở truyền thống với ức gà, rau mùi tươi & hành lá",
+      "en": "Traditional rice noodle soup with chicken breast, fresh coriander & spring onions"
+     },
+     "price": 12.9
+    },
+    {
+     "code": "V2",
+     "name": {
+      "de": "Pho Bo",
+      "vi": "Phở bò",
+      "en": "Pho Bo (beef pho)"
+     },
+     "desc": {
+      "de": "Traditionelle Reisbandnudelsuppe mit Rindfleisch, frischem Koriander & Lauchzwiebeln",
+      "vi": "Phở truyền thống với thịt bò, rau mùi tươi & hành lá",
+      "en": "Traditional rice noodle soup with beef, fresh coriander & spring onions"
+     },
+     "price": 13.9
+    },
+    {
+     "code": "V3",
+     "name": {
+      "de": "Pho Tofu",
+      "vi": "Phở đậu phụ",
+      "en": "Pho Tofu"
+     },
+     "desc": {
+      "de": "Traditionelle Reisbandnudelsuppe mit Tofu, frischem Koriander & Lauchzwiebeln",
+      "vi": "Phở truyền thống với đậu phụ, rau mùi tươi & hành lá",
+      "en": "Traditional rice noodle soup with tofu, fresh coriander & spring onions"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "V5",
+     "name": {
+      "de": "Pho Dac Biet",
+      "vi": "Phở đặc biệt",
+      "en": "Pho Dac Biet (special pho)"
+     },
+     "desc": {
+      "de": "Traditionelle Reisbandnudelsuppe mit Hühnerbrustfilet, Rindfleisch, Koriander & Lauch",
+      "vi": "Phở truyền thống với ức gà, thịt bò, rau mùi & hành boa rô",
+      "en": "Traditional rice noodle soup with chicken breast, beef, coriander & leek"
+     },
+     "price": 13.9
+    },
+    {
+     "code": "V6",
+     "name": {
+      "de": "Udon-Nudelsuppe",
+      "vi": "Súp mì Udon",
+      "en": "Udon noodle soup"
+     },
+     "desc": {
+      "de": "mit Gemüse, Rindfleisch, Hühnerfleisch, Garnelen & Koriander & Lauch",
+      "vi": "với rau, thịt bò, thịt gà, tôm & rau mùi & hành boa rô",
+      "en": "with vegetables, beef, chicken, prawns & coriander & leek"
+     },
+     "price": 14.9,
+     "allergens": [
+      "1"
+     ]
+    },
+    {
+     "code": "V7",
+     "name": {
+      "de": "Gebratene Reisbandnudeln",
+      "vi": "Phở xào",
+      "en": "Fried rice noodles"
+     },
+     "desc": {
+      "de": "mit verschiedenen Gemüsevariationen",
+      "vi": "với các loại rau thập cẩm",
+      "en": "with assorted vegetable variations"
+     },
+     "price": 11.9,
+     "variants": [
+      {
+       "label": {
+        "de": "A - mit paniertem Hühnerfleisch",
+        "vi": "A - với gà tẩm bột chiên",
+        "en": "A - with breaded chicken"
+       },
+       "price": 12.9,
+       "allergens": [
+        "1"
+       ]
+      },
+      {
+       "label": {
+        "de": "B - mit Rindfleisch",
+        "vi": "B - với thịt bò",
+        "en": "B - with beef"
+       },
+       "price": 13.9
+      },
+      {
+       "label": {
+        "de": "C - mit Garnelen",
+        "vi": "C - với tôm",
+        "en": "C - with prawns"
+       },
+       "price": 14.9
+      },
+      {
+       "label": {
+        "de": "D - mit knuspriger Ente",
+        "vi": "D - với vịt quay giòn",
+        "en": "D - with crispy duck"
+       },
+       "price": 14.9
+      }
+     ]
+    },
+    {
+     "code": "V8",
+     "name": {
+      "de": "Gebratene Glasnudeln",
+      "vi": "Miến xào",
+      "en": "Fried glass noodles"
+     },
+     "desc": {
+      "de": "mit verschiedenen Gemüsevariationen",
+      "vi": "với các loại rau thập cẩm",
+      "en": "with assorted vegetable variations"
+     },
+     "price": 11.9,
+     "variants": [
+      {
+       "label": {
+        "de": "A - mit paniertem Hühnerfleisch",
+        "vi": "A - với gà tẩm bột chiên",
+        "en": "A - with breaded chicken"
+       },
+       "price": 12.9,
+       "allergens": [
+        "1"
+       ]
+      },
+      {
+       "label": {
+        "de": "B - mit Rindfleisch",
+        "vi": "B - với thịt bò",
+        "en": "B - with beef"
+       },
+       "price": 13.9
+      },
+      {
+       "label": {
+        "de": "C - mit Garnelen",
+        "vi": "C - với tôm",
+        "en": "C - with prawns"
+       },
+       "price": 14.9
+      },
+      {
+       "label": {
+        "de": "D - mit knuspriger Ente",
+        "vi": "D - với vịt quay giòn",
+        "en": "D - with crispy duck"
+       },
+       "price": 14.9
+      }
+     ]
+    },
+    {
+     "code": "V9",
+     "name": {
+      "de": "Gebratene jap. Udon-Nudeln",
+      "vi": "Mì Udon Nhật xào",
+      "en": "Fried Japanese udon noodles"
+     },
+     "desc": {
+      "de": "mit verschiedenen Gemüsevariationen",
+      "vi": "với các loại rau thập cẩm",
+      "en": "with assorted vegetable variations"
+     },
+     "price": 11.9,
+     "allergens": [
+      "1"
+     ],
+     "variants": [
+      {
+       "label": {
+        "de": "A - mit paniertem Hühnerfleisch",
+        "vi": "A - với gà tẩm bột chiên",
+        "en": "A - with breaded chicken"
+       },
+       "price": 12.9,
+       "allergens": [
+        "1"
+       ]
+      },
+      {
+       "label": {
+        "de": "B - mit Rindfleisch",
+        "vi": "B - với thịt bò",
+        "en": "B - with beef"
+       },
+       "price": 13.9
+      },
+      {
+       "label": {
+        "de": "C - mit Garnelen",
+        "vi": "C - với tôm",
+        "en": "C - with prawns"
+       },
+       "price": 14.9
+      },
+      {
+       "label": {
+        "de": "D - mit knuspriger Ente",
+        "vi": "D - với vịt quay giòn",
+        "en": "D - with crispy duck"
+       },
+       "price": 14.9
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nudel_reis",
+   "name": {
+    "de": "Nudel / Reis Gerichte",
+    "vi": "Món mì / cơm",
+    "en": "Noodle / Rice Dishes"
+   },
+   "desc": {
+    "de": "Gebratene Nudeln (21-27) oder Reis (31-37) mit verschiedenem Gemüse",
+    "vi": "Mì xào (21-27) hoặc cơm rang (31-37) với rau thập cẩm",
+    "en": "Fried noodles (21-27) or rice (31-37) with assorted vegetables"
+   },
+   "items": [
+    {
+     "code": "21",
+     "name": {
+      "de": "Gebratene Nudeln mit gebratenem Hühnerfleisch",
+      "vi": "Mì xào với gà xào",
+      "en": "Fried noodles with stir-fried chicken"
+     },
+     "price": 9.9,
+     "allergens": [
+      "A",
+      "3",
+      "6"
+     ]
+    },
+    {
+     "code": "23",
+     "name": {
+      "de": "Gebratene Nudeln mit gebratenem Rindfleisch",
+      "vi": "Mì xào với bò xào",
+      "en": "Fried noodles with stir-fried beef"
+     },
+     "price": 11.9,
+     "allergens": [
+      "A",
+      "3",
+      "6"
+     ]
+    },
+    {
+     "code": "24",
+     "name": {
+      "de": "Gebratene Nudeln mit gebratenen Garnelen",
+      "vi": "Mì xào với tôm xào",
+      "en": "Fried noodles with stir-fried prawns"
+     },
+     "price": 12.9,
+     "allergens": [
+      "A",
+      "3",
+      "6"
+     ]
+    },
+    {
+     "code": "25",
+     "name": {
+      "de": "Bami-Goreng",
+      "vi": "Bami Goreng (mì xào thập cẩm)",
+      "en": "Bami Goreng (fried noodles)"
+     },
+     "desc": {
+      "de": "mit Hühnerfleisch, Rindfleisch, Garnelen",
+      "vi": "với thịt gà, thịt bò, tôm",
+      "en": "with chicken, beef, prawns"
+     },
+     "price": 12.9,
+     "allergens": [
+      "A",
+      "3",
+      "6"
+     ]
+    },
+    {
+     "code": "26",
+     "name": {
+      "de": "Gebratene Nudeln mit paniertem Hühnerfleisch",
+      "vi": "Mì xào với gà tẩm bột chiên",
+      "en": "Fried noodles with breaded chicken"
+     },
+     "desc": {
+      "de": "mit Gemüse & pikanter Soße",
+      "vi": "với rau & sốt cay",
+      "en": "with vegetables & spicy sauce"
+     },
+     "price": 12.9,
+     "allergens": [
+      "A",
+      "1",
+      "3",
+      "6"
+     ]
+    },
+    {
+     "code": "27",
+     "name": {
+      "de": "Gebratene Nudeln mit knuspriger Ente",
+      "vi": "Mì xào với vịt quay giòn",
+      "en": "Fried noodles with crispy duck"
+     },
+     "desc": {
+      "de": "mit Gemüse & pikanter Soße",
+      "vi": "với rau & sốt cay",
+      "en": "with vegetables & spicy sauce"
+     },
+     "price": 13.9,
+     "allergens": [
+      "A",
+      "1",
+      "3",
+      "6"
+     ]
+    },
+    {
+     "code": "31",
+     "name": {
+      "de": "Gebratener Reis mit gebratenem Hühnerfleisch",
+      "vi": "Cơm rang với gà xào",
+      "en": "Fried rice with stir-fried chicken"
+     },
+     "price": 9.9,
+     "allergens": [
+      "A",
+      "3",
+      "6"
+     ]
+    },
+    {
+     "code": "33",
+     "name": {
+      "de": "Gebratener Reis mit gebratenem Rindfleisch",
+      "vi": "Cơm rang với bò xào",
+      "en": "Fried rice with stir-fried beef"
+     },
+     "price": 11.9,
+     "allergens": [
+      "A",
+      "3",
+      "6"
+     ]
+    },
+    {
+     "code": "34",
+     "name": {
+      "de": "Gebratener Reis mit gebratenen Garnelen",
+      "vi": "Cơm rang với tôm xào",
+      "en": "Fried rice with stir-fried prawns"
+     },
+     "price": 12.9,
+     "allergens": [
+      "A",
+      "3",
+      "6"
+     ]
+    },
+    {
+     "code": "35",
+     "name": {
+      "de": "Nasi-Goreng",
+      "vi": "Nasi Goreng (cơm rang thập cẩm)",
+      "en": "Nasi Goreng (fried rice)"
+     },
+     "desc": {
+      "de": "mit Hühnerfleisch, Rindfleisch, Garnelen",
+      "vi": "với thịt gà, thịt bò, tôm",
+      "en": "with chicken, beef, prawns"
+     },
+     "price": 12.9,
+     "allergens": [
+      "A",
+      "3",
+      "6"
+     ]
+    },
+    {
+     "code": "36",
+     "name": {
+      "de": "Gebratener Reis mit paniertem Hühnerfleisch",
+      "vi": "Cơm rang với gà tẩm bột chiên",
+      "en": "Fried rice with breaded chicken"
+     },
+     "desc": {
+      "de": "mit pikanter Soße",
+      "vi": "với sốt cay",
+      "en": "with spicy sauce"
+     },
+     "price": 12.9,
+     "allergens": [
+      "A",
+      "1",
+      "3",
+      "6"
+     ]
+    },
+    {
+     "code": "37",
+     "name": {
+      "de": "Gebratener Reis mit knuspriger Ente",
+      "vi": "Cơm rang với vịt quay giòn",
+      "en": "Fried rice with crispy duck"
+     },
+     "desc": {
+      "de": "mit pikanter Soße",
+      "vi": "với sốt cay",
+      "en": "with spicy sauce"
+     },
+     "price": 13.9,
+     "allergens": [
+      "A",
+      "1",
+      "3",
+      "6"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "huhnerfleisch_gerichte",
+   "name": {
+    "de": "Hühnerfleisch Gerichte",
+    "vi": "Món thịt gà",
+    "en": "Chicken Dishes"
+   },
+   "desc": {
+    "de": "serviert mit Reis",
+    "vi": "dùng kèm cơm",
+    "en": "served with rice"
+   },
+   "items": [
+    {
+     "code": "41",
+     "name": {
+      "de": "Hühnerfleisch Chop-Suey",
+      "vi": "Gà Chop Suey",
+      "en": "Chicken Chop Suey"
+     },
+     "desc": {
+      "de": "mit verschiedenem Gemüse",
+      "vi": "với rau thập cẩm",
+      "en": "with assorted vegetables"
+     },
+     "price": 11.9,
+     "allergens": [
+      "6"
+     ]
+    },
+    {
+     "code": "43",
+     "name": {
+      "de": "Gebratenes Hühnerfleisch",
+      "vi": "Gà xào",
+      "en": "Stir-fried chicken"
+     },
+     "desc": {
+      "de": "mit Ananas, Karotten, Paprika, Erbsen in Süß-Sauer-Soße",
+      "vi": "với dứa, cà rốt, ớt chuông, đậu Hà Lan trong sốt chua ngọt",
+      "en": "with pineapple, carrots, bell pepper, peas in sweet & sour sauce"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "45",
+     "name": {
+      "de": "Gebratenes Hühnerfleisch",
+      "vi": "Gà xào",
+      "en": "Stir-fried chicken"
+     },
+     "desc": {
+      "de": "mit Bambus, Morcheln, verschiedenem Gemüse, Glasnudeln",
+      "vi": "với măng, mộc nhĩ, rau thập cẩm, miến",
+      "en": "with bamboo, wood ear mushrooms, assorted vegetables, glass noodles"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "46",
+     "name": {
+      "de": "Paniertes Hühnerfleisch",
+      "vi": "Gà tẩm bột chiên",
+      "en": "Breaded chicken"
+     },
+     "desc": {
+      "de": "mit Ananas, Karotten, Paprika, Erbsen in Süß-Sauer-Soße",
+      "vi": "với dứa, cà rốt, ớt chuông, đậu Hà Lan trong sốt chua ngọt",
+      "en": "with pineapple, carrots, bell pepper, peas in sweet & sour sauce"
+     },
+     "price": 12.9,
+     "allergens": [
+      "1"
+     ]
+    },
+    {
+     "code": "47",
+     "name": {
+      "de": "Paniertes Hühnerfleisch",
+      "vi": "Gà tẩm bột chiên",
+      "en": "Breaded chicken"
+     },
+     "desc": {
+      "de": "mit verschiedenem Gemüse in pikanter Soße",
+      "vi": "với rau thập cẩm trong sốt cay",
+      "en": "with assorted vegetables in spicy sauce"
+     },
+     "price": 12.9,
+     "allergens": [
+      "1"
+     ],
+     "spicy": true
+    },
+    {
+     "code": "48",
+     "name": {
+      "de": "Doppel gebackenes Hühnerfleisch",
+      "vi": "Gà chiên hai lần",
+      "en": "Double deep-fried chicken"
+     },
+     "desc": {
+      "de": "mit verschiedenem Gemüse in Kung-Po-Soße",
+      "vi": "với rau thập cẩm trong sốt Kung Pao",
+      "en": "with assorted vegetables in Kung Pao sauce"
+     },
+     "price": 12.9,
+     "allergens": [
+      "1"
+     ],
+     "spicy": true
+    },
+    {
+     "code": "49",
+     "name": {
+      "de": "Sate Hühnerspieß",
+      "vi": "Xiên gà sa tế",
+      "en": "Satay chicken skewer"
+     },
+     "desc": {
+      "de": "mit verschiedenem Gemüse in Erdnusssoße",
+      "vi": "với rau thập cẩm trong sốt đậu phộng",
+      "en": "with assorted vegetables in peanut sauce"
+     },
+     "price": 12.9,
+     "allergens": [
+      "7",
+      "8"
+     ]
+    },
+    {
+     "code": "49A",
+     "name": {
+      "de": "Paniertes Hühnerfleisch",
+      "vi": "Gà tẩm bột chiên",
+      "en": "Breaded chicken"
+     },
+     "desc": {
+      "de": "mit verschiedenem Gemüse in Erdnusssoße",
+      "vi": "với rau thập cẩm trong sốt đậu phộng",
+      "en": "with assorted vegetables in peanut sauce"
+     },
+     "price": 12.9,
+     "allergens": [
+      "1",
+      "7",
+      "8"
+     ]
+    },
+    {
+     "code": "49B",
+     "name": {
+      "de": "Gebratenes Hühnerfleisch",
+      "vi": "Gà xào",
+      "en": "Stir-fried chicken"
+     },
+     "desc": {
+      "de": "mit verschiedenem Gemüse in Erdnusssoße",
+      "vi": "với rau thập cẩm trong sốt đậu phộng",
+      "en": "with assorted vegetables in peanut sauce"
+     },
+     "price": 12.5,
+     "allergens": [
+      "1",
+      "7",
+      "8"
+     ]
+    },
+    {
+     "code": "T13",
+     "name": {
+      "de": "Gebratenes Hühnerfleisch",
+      "vi": "Gà xào",
+      "en": "Stir-fried chicken"
+     },
+     "desc": {
+      "de": "mit Zitronengras, Pepperoni, verschiedenem Gemüse",
+      "vi": "với sả, ớt, rau thập cẩm",
+      "en": "with lemongrass, chili, assorted vegetables"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "T13A",
+     "name": {
+      "de": "Gebackenes Hühnerfleisch",
+      "vi": "Gà chiên giòn",
+      "en": "Deep-fried chicken"
+     },
+     "desc": {
+      "de": "mit Zitronengras, Peperoni, verschiedenem Gemüse",
+      "vi": "với sả, ớt, rau thập cẩm",
+      "en": "with lemongrass, chili, assorted vegetables"
+     },
+     "price": 12.9,
+     "allergens": [
+      "1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rindfleisch_gerichte",
+   "name": {
+    "de": "Rindfleisch Gerichte",
+    "vi": "Món thịt bò",
+    "en": "Beef Dishes"
+   },
+   "desc": {
+    "de": "serviert mit Reis & verschiedenem Gemüse",
+    "vi": "dùng kèm cơm & rau thập cẩm",
+    "en": "served with rice & assorted vegetables"
+   },
+   "items": [
+    {
+     "code": "60",
+     "name": {
+      "de": "Rindfleisch in Erdnusssoße",
+      "vi": "Bò sốt đậu phộng",
+      "en": "Beef in peanut sauce"
+     },
+     "price": 12.9,
+     "allergens": [
+      "7",
+      "8"
+     ]
+    },
+    {
+     "code": "61",
+     "name": {
+      "de": "Rindfleisch Chop-Suey",
+      "vi": "Bò Chop Suey",
+      "en": "Beef Chop Suey"
+     },
+     "price": 11.9,
+     "allergens": [
+      "6"
+     ]
+    },
+    {
+     "code": "64",
+     "name": {
+      "de": "Rindfleisch mit Bambus & Morcheln",
+      "vi": "Bò với măng & mộc nhĩ",
+      "en": "Beef with bamboo & wood ear mushrooms"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "65",
+     "name": {
+      "de": "Bo Xao Mang",
+      "vi": "Bò xào măng",
+      "en": "Bo Xao Mang (beef with bamboo)"
+     },
+     "desc": {
+      "de": "mit Bambus, Morcheln & Glasnudeln",
+      "vi": "với măng, mộc nhĩ & miến",
+      "en": "with bamboo, wood ear mushrooms & glass noodles"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "66",
+     "name": {
+      "de": "Bo Xao Sa",
+      "vi": "Bò xào sả",
+      "en": "Bo Xao Sa (beef with lemongrass)"
+     },
+     "desc": {
+      "de": "mit Zitronengras, Peperoni",
+      "vi": "với sả, ớt",
+      "en": "with lemongrass, chili"
+     },
+     "price": 11.9,
+     "spicy": true
+    },
+    {
+     "code": "68",
+     "name": {
+      "de": "Rindfleisch in Kung-Po-Soße",
+      "vi": "Bò sốt Kung Pao",
+      "en": "Beef in Kung Pao sauce"
+     },
+     "desc": {
+      "de": "mit doppel gebackenem Rindfleisch",
+      "vi": "với thịt bò chiên hai lần",
+      "en": "with double deep-fried beef"
+     },
+     "price": 12.9,
+     "spicy": true
+    },
+    {
+     "code": "69",
+     "name": {
+      "de": "Bo Xao Hanh",
+      "vi": "Bò xào hành",
+      "en": "Bo Xao Hanh (beef with onions)"
+     },
+     "desc": {
+      "de": "mit Zwiebeln, Karotten, Paprika",
+      "vi": "với hành tây, cà rốt, ớt chuông",
+      "en": "with onions, carrots, bell pepper"
+     },
+     "price": 11.9,
+     "spicy": true
+    }
+   ]
+  },
+  {
+   "id": "meeresfruchte",
+   "name": {
+    "de": "Meeresfrüchte",
+    "vi": "Hải sản",
+    "en": "Seafood"
+   },
+   "desc": {
+    "de": "serviert mit Reis & verschiedenem Gemüse",
+    "vi": "dùng kèm cơm & rau thập cẩm",
+    "en": "served with rice & assorted vegetables"
+   },
+   "items": [
+    {
+     "code": "71",
+     "name": {
+      "de": "Gebratene Garnelen",
+      "vi": "Tôm xào",
+      "en": "Stir-fried prawns"
+     },
+     "desc": {
+      "de": "in Chop-Suey-Soße",
+      "vi": "sốt Chop Suey",
+      "en": "in Chop Suey sauce"
+     },
+     "price": 13.9,
+     "allergens": [
+      "6"
+     ]
+    },
+    {
+     "code": "72",
+     "name": {
+      "de": "Gebackene Garnelen",
+      "vi": "Tôm chiên giòn",
+      "en": "Deep-fried prawns"
+     },
+     "desc": {
+      "de": "in Kung-Po-Soße",
+      "vi": "sốt Kung Pao",
+      "en": "in Kung Pao sauce"
+     },
+     "price": 13.9,
+     "allergens": [
+      "1"
+     ],
+     "spicy": true
+    },
+    {
+     "code": "73",
+     "name": {
+      "de": "Gebackene Garnelen",
+      "vi": "Tôm chiên giòn",
+      "en": "Deep-fried prawns"
+     },
+     "desc": {
+      "de": "mit Ananas, Karotten, Paprika, Erbsen in Süß-Sauer-Soße",
+      "vi": "với dứa, cà rốt, ớt chuông, đậu Hà Lan trong sốt chua ngọt",
+      "en": "with pineapple, carrots, bell pepper, peas in sweet & sour sauce"
+     },
+     "price": 13.9,
+     "allergens": [
+      "1"
+     ]
+    },
+    {
+     "code": "74",
+     "name": {
+      "de": "Gebratene Garnelen",
+      "vi": "Tôm xào",
+      "en": "Stir-fried prawns"
+     },
+     "desc": {
+      "de": "mit Zitronengras & Peperoni",
+      "vi": "với sả & ớt",
+      "en": "with lemongrass & chili"
+     },
+     "price": 13.9,
+     "spicy": true
+    },
+    {
+     "code": "77",
+     "name": {
+      "de": "Gebackene Garnelen",
+      "vi": "Tôm chiên giòn",
+      "en": "Deep-fried prawns"
+     },
+     "desc": {
+      "de": "in Erdnuss-Soße",
+      "vi": "sốt đậu phộng",
+      "en": "in peanut sauce"
+     },
+     "price": 14.9,
+     "allergens": [
+      "B",
+      "1",
+      "7"
+     ]
+    },
+    {
+     "code": "78",
+     "name": {
+      "de": "Gegrilltes Lachsfilet",
+      "vi": "Phi lê cá hồi nướng",
+      "en": "Grilled salmon fillet"
+     },
+     "desc": {
+      "de": "mit verschiedenem Gemüse, Knoblauch, Pfeffer",
+      "vi": "với rau thập cẩm, tỏi, tiêu",
+      "en": "with assorted vegetables, garlic, pepper"
+     },
+     "price": 16.9,
+     "allergens": [
+      "6"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "knusprige_ente",
+   "name": {
+    "de": "Knusprige Ente",
+    "vi": "Vịt quay giòn",
+    "en": "Crispy Duck"
+   },
+   "desc": {
+    "de": "serviert mit Reis & verschiedenem Gemüse",
+    "vi": "dùng kèm cơm & rau thập cẩm",
+    "en": "served with rice & assorted vegetables"
+   },
+   "items": [
+    {
+     "code": "81",
+     "name": {
+      "de": "Knusprige Ente in Chop-Suey-Soße",
+      "vi": "Vịt quay giòn sốt Chop Suey",
+      "en": "Crispy duck in Chop Suey sauce"
+     },
+     "price": 13.9,
+     "allergens": [
+      "6"
+     ]
+    },
+    {
+     "code": "83",
+     "name": {
+      "de": "Knusprige Ente in Erdnusssoße",
+      "vi": "Vịt quay giòn sốt đậu phộng",
+      "en": "Crispy duck in peanut sauce"
+     },
+     "price": 14.9,
+     "allergens": [
+      "7",
+      "8"
+     ]
+    },
+    {
+     "code": "84",
+     "name": {
+      "de": "Knusprige Ente mit Bambus, Morcheln",
+      "vi": "Vịt quay giòn với măng, mộc nhĩ",
+      "en": "Crispy duck with bamboo, wood ear mushrooms"
+     },
+     "price": 13.9
+    },
+    {
+     "code": "86",
+     "name": {
+      "de": "Knusprige Ente in Süß-Sauer-Soße",
+      "vi": "Vịt quay giòn sốt chua ngọt",
+      "en": "Crispy duck in sweet & sour sauce"
+     },
+     "desc": {
+      "de": "Ananas, Karotten, Paprika & Erbsen",
+      "vi": "Dứa, cà rốt, ớt chuông & đậu Hà Lan",
+      "en": "Pineapple, carrots, bell pepper & peas"
+     },
+     "price": 13.9
+    },
+    {
+     "code": "87",
+     "name": {
+      "de": "Knusprige Ente in Kung-Po-Soße",
+      "vi": "Vịt quay giòn sốt Kung Pao",
+      "en": "Crispy duck in Kung Pao sauce"
+     },
+     "desc": {
+      "de": "mit Acht Kostbarkeiten (Rindfleisch, Hühnerfleisch)",
+      "vi": "với Bát Bửu (thịt bò, thịt gà)",
+      "en": "with Eight Treasures (beef, chicken)"
+     },
+     "price": 16.9,
+     "spicy": true
+    },
+    {
+     "code": "88",
+     "name": {
+      "de": "Knusprige Ente mit Zitronengras, Pepperoni",
+      "vi": "Vịt quay giòn với sả, ớt",
+      "en": "Crispy duck with lemongrass, chili"
+     },
+     "price": 13.9,
+     "spicy": true
+    }
+   ]
+  },
+  {
+   "id": "vegetarische_gerichte",
+   "name": {
+    "de": "Vegetarische Gerichte",
+    "vi": "Món chay",
+    "en": "Vegetarian Dishes"
+   },
+   "items": [
+    {
+     "code": "91",
+     "name": {
+      "de": "Gebratene Eiernudeln",
+      "vi": "Mì trứng xào",
+      "en": "Fried egg noodles"
+     },
+     "desc": {
+      "de": "mit verschiedenem Gemüse",
+      "vi": "với rau thập cẩm",
+      "en": "with assorted vegetables"
+     },
+     "price": 8.9,
+     "allergens": [
+      "A",
+      "3"
+     ],
+     "vegetarian": true
+    },
+    {
+     "code": "91A",
+     "name": {
+      "de": "Gebratene Eiernudeln",
+      "vi": "Mì trứng xào",
+      "en": "Fried egg noodles"
+     },
+     "desc": {
+      "de": "mit Tofu & verschiedenem Gemüse",
+      "vi": "với đậu phụ & rau thập cẩm",
+      "en": "with tofu & assorted vegetables"
+     },
+     "price": 10.9,
+     "allergens": [
+      "A",
+      "3"
+     ],
+     "vegetarian": true
+    },
+    {
+     "code": "92",
+     "name": {
+      "de": "Gebratener Eierreis",
+      "vi": "Cơm rang trứng",
+      "en": "Fried egg rice"
+     },
+     "desc": {
+      "de": "mit verschiedenem Gemüse",
+      "vi": "với rau thập cẩm",
+      "en": "with assorted vegetables"
+     },
+     "price": 8.9,
+     "allergens": [
+      "A",
+      "3"
+     ],
+     "vegetarian": true
+    },
+    {
+     "code": "92A",
+     "name": {
+      "de": "Gebratener Eierreis",
+      "vi": "Cơm rang trứng",
+      "en": "Fried egg rice"
+     },
+     "desc": {
+      "de": "mit Tofu & verschiedenem Gemüse",
+      "vi": "với đậu phụ & rau thập cẩm",
+      "en": "with tofu & assorted vegetables"
+     },
+     "price": 10.9,
+     "allergens": [
+      "A",
+      "3"
+     ],
+     "vegetarian": true
+    },
+    {
+     "code": "93",
+     "name": {
+      "de": "Verschiedenes Gemüse",
+      "vi": "Rau củ thập cẩm",
+      "en": "Assorted vegetables"
+     },
+     "desc": {
+      "de": "Chop-Suey & Reis",
+      "vi": "Chop Suey & cơm",
+      "en": "Chop Suey & rice"
+     },
+     "price": 9.9,
+     "vegetarian": true
+    },
+    {
+     "code": "93A",
+     "name": {
+      "de": "Verschiedenes Gemüse",
+      "vi": "Rau củ thập cẩm",
+      "en": "Assorted vegetables"
+     },
+     "desc": {
+      "de": "gebraten mit Zitronengras, Pepperoni & Reis",
+      "vi": "xào với sả, ớt & cơm",
+      "en": "stir-fried with lemongrass, chili & rice"
+     },
+     "price": 9.9,
+     "vegetarian": true,
+     "spicy": true
+    },
+    {
+     "code": "94",
+     "name": {
+      "de": "Tofu Chop-Suey",
+      "vi": "Đậu phụ Chop Suey",
+      "en": "Tofu Chop Suey"
+     },
+     "desc": {
+      "de": "mit verschiedenem Gemüse & Reis",
+      "vi": "với rau thập cẩm & cơm",
+      "en": "with assorted vegetables & rice"
+     },
+     "price": 10.9,
+     "vegetarian": true,
+     "spicy": true
+    },
+    {
+     "code": "94A",
+     "name": {
+      "de": "Gebratenes Tofu",
+      "vi": "Đậu phụ xào",
+      "en": "Stir-fried tofu"
+     },
+     "desc": {
+      "de": "mit Zitronengras, Pepperoni, verschiedenem Gemüse & Reis",
+      "vi": "với sả, ớt, rau thập cẩm & cơm",
+      "en": "with lemongrass, chili, assorted vegetables & rice"
+     },
+     "price": 10.9,
+     "vegetarian": true
+    },
+    {
+     "code": "95",
+     "name": {
+      "de": "Gebratenes verschiedenes Gemüse",
+      "vi": "Rau củ thập cẩm xào",
+      "en": "Stir-fried assorted vegetables"
+     },
+     "desc": {
+      "de": "in Erdnusssoße & Reis",
+      "vi": "sốt đậu phộng & cơm",
+      "en": "in peanut sauce & rice"
+     },
+     "price": 10.9,
+     "allergens": [
+      "7",
+      "8"
+     ],
+     "vegetarian": true
+    },
+    {
+     "code": "96",
+     "name": {
+      "de": "Gebratener Tofu",
+      "vi": "Đậu phụ xào",
+      "en": "Stir-fried tofu"
+     },
+     "desc": {
+      "de": "mit Ananas, Karotten, Paprika, Erbsen in Süß-Sauer-Soße & Reis",
+      "vi": "với dứa, cà rốt, ớt chuông, đậu Hà Lan trong sốt chua ngọt & cơm",
+      "en": "with pineapple, carrots, bell pepper, peas in sweet & sour sauce & rice"
+     },
+     "price": 10.9,
+     "vegetarian": true
+    },
+    {
+     "code": "97",
+     "name": {
+      "de": "Gebratener Tofu",
+      "vi": "Đậu phụ xào",
+      "en": "Stir-fried tofu"
+     },
+     "desc": {
+      "de": "mit verschiedenem Gemüse in Erdnusssoße & Reis",
+      "vi": "với rau thập cẩm trong sốt đậu phộng & cơm",
+      "en": "with assorted vegetables in peanut sauce & rice"
+     },
+     "price": 11.9,
+     "allergens": [
+      "7",
+      "8"
+     ],
+     "vegetarian": true
+    },
+    {
+     "code": "98",
+     "name": {
+      "de": "Gebratenes verschiedenes Gemüse",
+      "vi": "Rau củ thập cẩm xào",
+      "en": "Stir-fried assorted vegetables"
+     },
+     "desc": {
+      "de": "in Curry-Soße & Reis",
+      "vi": "sốt cà ri & cơm",
+      "en": "in curry sauce & rice"
+     },
+     "price": 10.9,
+     "allergens": [
+      "7"
+     ],
+     "vegetarian": true,
+     "spicy": true
+    }
+   ]
+  },
+  {
+   "id": "thai_gerichte",
+   "name": {
+    "de": "Thailändische Gerichte",
+    "vi": "Món Thái",
+    "en": "Thai Dishes"
+   },
+   "desc": {
+    "de": "serviert mit Reis, Kokosmilch in Thai-Curry-Soße & verschiedenem Gemüse",
+    "vi": "dùng kèm cơm, nước cốt dừa trong sốt cà ri Thái & rau thập cẩm",
+    "en": "served with rice, coconut milk in Thai curry sauce & assorted vegetables"
+   },
+   "allergens": [
+    "7"
+   ],
+   "items": [
+    {
+     "code": "T11",
+     "name": {
+      "de": "Gebratenes Hühnerfleisch",
+      "vi": "Gà xào",
+      "en": "Stir-fried chicken"
+     },
+     "price": 11.9,
+     "spicy": true
+    },
+    {
+     "code": "T12",
+     "name": {
+      "de": "Paniertes Hühnerfleisch",
+      "vi": "Gà tẩm bột chiên",
+      "en": "Breaded chicken"
+     },
+     "price": 12.9,
+     "allergens": [
+      "1"
+     ],
+     "spicy": true
+    },
+    {
+     "code": "T14",
+     "name": {
+      "de": "Rindfleisch",
+      "vi": "Thịt bò",
+      "en": "Beef"
+     },
+     "price": 12.9,
+     "spicy": true
+    },
+    {
+     "code": "T15",
+     "name": {
+      "de": "Knusprige Ente",
+      "vi": "Vịt quay giòn",
+      "en": "Crispy Duck"
+     },
+     "price": 14.9,
+     "spicy": true
+    },
+    {
+     "code": "T16",
+     "name": {
+      "de": "Tofu",
+      "vi": "Đậu phụ",
+      "en": "Tofu"
+     },
+     "price": 11.9,
+     "spicy": true,
+     "vegetarian": true
+    },
+    {
+     "code": "T17",
+     "name": {
+      "de": "Gebackene Garnelen",
+      "vi": "Tôm chiên giòn",
+      "en": "Deep-fried prawns"
+     },
+     "price": 15.9,
+     "allergens": [
+      "1"
+     ],
+     "spicy": true
+    },
+    {
+     "code": "T18",
+     "name": {
+      "de": "Gebratene Garnelen",
+      "vi": "Tôm xào",
+      "en": "Stir-fried prawns"
+     },
+     "price": 15.9,
+     "spicy": true
+    },
+    {
+     "code": "T20",
+     "name": {
+      "de": "Gegrilltes Lachsfilet",
+      "vi": "Phi lê cá hồi nướng",
+      "en": "Grilled salmon fillet"
+     },
+     "price": 16.9,
+     "spicy": true
+    }
+   ]
+  },
+  {
+   "id": "mangososse_gerichte",
+   "name": {
+    "de": "Mangosoße-Gerichte",
+    "vi": "Món sốt xoài",
+    "en": "Mango Sauce Dishes"
+   },
+   "desc": {
+    "de": "verschiedene Gemüsesorten in Mangosoße und Reis",
+    "vi": "các loại rau trong sốt xoài và cơm",
+    "en": "assorted vegetables in mango sauce and rice"
+   },
+   "allergens": [
+    "7"
+   ],
+   "items": [
+    {
+     "code": "T21",
+     "name": {
+      "de": "mit gebratenem Hühnerfleisch",
+      "vi": "với gà xào",
+      "en": "with stir-fried chicken"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "T22",
+     "name": {
+      "de": "mit paniertem Hühnerfleisch",
+      "vi": "với gà tẩm bột chiên",
+      "en": "with breaded chicken"
+     },
+     "price": 12.9,
+     "allergens": [
+      "1"
+     ]
+    },
+    {
+     "code": "T24",
+     "name": {
+      "de": "mit Rindfleisch",
+      "vi": "với thịt bò",
+      "en": "with beef"
+     },
+     "price": 12.9
+    },
+    {
+     "code": "T25",
+     "name": {
+      "de": "mit knuspriger Ente",
+      "vi": "với vịt quay giòn",
+      "en": "with crispy duck"
+     },
+     "price": 14.9,
+     "allergens": [
+      "1"
+     ]
+    },
+    {
+     "code": "T26",
+     "name": {
+      "de": "mit Tofu",
+      "vi": "với đậu phụ",
+      "en": "with tofu"
+     },
+     "price": 11.9,
+     "vegetarian": true
+    },
+    {
+     "code": "T27",
+     "name": {
+      "de": "mit panierten Garnelen",
+      "vi": "với tôm tẩm bột chiên",
+      "en": "with breaded prawns"
+     },
+     "price": 15.9,
+     "allergens": [
+      "1"
+     ]
+    },
+    {
+     "code": "T28",
+     "name": {
+      "de": "mit gebratenen Garnelen",
+      "vi": "với tôm xào",
+      "en": "with stir-fried prawns"
+     },
+     "price": 15.9
+    }
+   ]
+  },
+  {
+   "id": "menus_ab_2",
+   "name": {
+    "de": "Menüs ab 2 Personen (inkl. Reis)",
+    "vi": "Set ăn từ 2 người (kèm cơm)",
+    "en": "Set Menus from 2 persons (incl. rice)"
+   },
+   "items": [
+    {
+     "code": "M1",
+     "name": {
+      "de": "Romantische Platte",
+      "vi": "Đĩa lãng mạn",
+      "en": "Romantic Platter"
+     },
+     "desc": {
+      "de": "1. Ca Hoi Suppe (T6) oder Peking Suppe, Minifrühlingsrolle. 2. Gebratene Meeresfrüchte (Garnelen, Krebsfleisch) mit Gemüse in Kung-Po Soße (leicht scharf). 3. Gebackene Banane mit Honig & Vanille-Eis oder Bananenpudding mit Kokosmilch & Sesam.",
+      "vi": "1. Súp cá hồi (T6) hoặc súp Peking, nem mini. 2. Hải sản xào (tôm, thịt cua) với rau trong sốt Kung Pao (hơi cay). 3. Chuối chiên với mật ong & kem vani hoặc chè chuối nước cốt dừa & vừng.",
+      "en": "1. Salmon soup (T6) or Peking soup, mini spring roll. 2. Stir-fried seafood (prawns, crab meat) with vegetables in Kung Pao sauce (mildly spicy). 3. Deep-fried banana with honey & vanilla ice cream or banana pudding with coconut milk & sesame."
+     },
+     "price_per_person": 19.9,
+     "price": 39.8,
+     "spicy": true
+    },
+    {
+     "code": "M2",
+     "name": {
+      "de": "Glücksplatte",
+      "vi": "Đĩa may mắn",
+      "en": "Lucky Platter"
+     },
+     "desc": {
+      "de": "1. Gemischter Salat mit Joghurtdressing, Frühlingsrolle oder Peking Suppe. 2. Knusprige Ente mit verschiedenem Fleisch & asiatischem Gemüse in Barbeque-Soße. 3. Verschiedenes gebackenes Obst mit Honig oder Bananenpudding mit Kokosmilch & Sesam.",
+      "vi": "1. Salad trộn sốt sữa chua, nem hoặc súp Peking. 2. Vịt quay giòn với các loại thịt & rau châu Á trong sốt barbecue. 3. Hoa quả chiên các loại với mật ong hoặc chè chuối nước cốt dừa & vừng.",
+      "en": "1. Mixed salad with yoghurt dressing, spring roll or Peking soup. 2. Crispy duck with assorted meat & Asian vegetables in barbecue sauce. 3. Assorted deep-fried fruit with honey or banana pudding with coconut milk & sesame."
+     },
+     "price_per_person": 19.9,
+     "price": 39.8
+    },
+    {
+     "code": "M3",
+     "name": {
+      "de": "Thien-Long-Platte",
+      "vi": "Đĩa Thien Long",
+      "en": "Thien Long Platter"
+     },
+     "desc": {
+      "de": "1. Gemischter Salat mit Joghurtdressing, Tom Yam Gai (T1) oder Tom Kha Gai (T3). 2. Gebratenes Rindfleisch mit Gemüse, Kokosmilch in Thai-Curry-Soße & paniertes Hühnerfleisch & knusprige Ente. 3. Verschiedenes gebackenes Obst mit Honig & Eis oder Bananenpudding.",
+      "vi": "1. Salad trộn sốt sữa chua, Tom Yam Gai (T1) hoặc Tom Kha Gai (T3). 2. Thịt bò xào với rau, nước cốt dừa trong sốt cà ri Thái & gà tẩm bột chiên & vịt quay giòn. 3. Hoa quả chiên các loại với mật ong & kem hoặc chè chuối.",
+      "en": "1. Mixed salad with yoghurt dressing, Tom Yam Gai (T1) or Tom Kha Gai (T3). 2. Stir-fried beef with vegetables, coconut milk in Thai curry sauce & breaded chicken & crispy duck. 3. Assorted deep-fried fruit with honey & ice cream or banana pudding."
+     },
+     "price_per_person": 20.9,
+     "price": 41.8
+    }
+   ]
+  },
+  {
+   "id": "desserts",
+   "name": {
+    "de": "Desserts",
+    "vi": "Tráng miệng",
+    "en": "Desserts"
+   },
+   "items": [
+    {
+     "code": "N1",
+     "name": {
+      "de": "Gebackene Banane",
+      "vi": "Chuối chiên",
+      "en": "Deep-fried banana"
+     },
+     "desc": {
+      "de": "mit Honig & gerösteten Erdnüssen",
+      "vi": "với mật ong & đậu phộng rang",
+      "en": "with honey & roasted peanuts"
+     },
+     "price": 4.9,
+     "allergens": [
+      "8"
+     ]
+    },
+    {
+     "code": "N2",
+     "name": {
+      "de": "Sesambällchen",
+      "vi": "Bánh vừng chiên",
+      "en": "Sesame balls"
+     },
+     "desc": {
+      "de": "mit süßer Rotbohnenpaste",
+      "vi": "với nhân đậu đỏ ngọt",
+      "en": "with sweet red bean paste"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "N3",
+     "name": {
+      "de": "Gebackene Banane",
+      "vi": "Chuối chiên",
+      "en": "Deep-fried banana"
+     },
+     "desc": {
+      "de": "mit Vanille-Eis, Honig & gerösteten Erdnüssen",
+      "vi": "với kem vani, mật ong & đậu phộng rang",
+      "en": "with vanilla ice cream, honey & roasted peanuts"
+     },
+     "price": 5.9,
+     "allergens": [
+      "8"
+     ]
+    },
+    {
+     "code": "N4",
+     "name": {
+      "de": "Bananen-Pudding",
+      "vi": "Chè chuối",
+      "en": "Banana pudding"
+     },
+     "desc": {
+      "de": "mit Kokosmilch, Sesam & gerösteten Erdnüssen",
+      "vi": "với nước cốt dừa, vừng & đậu phộng rang",
+      "en": "with coconut milk, sesame & roasted peanuts"
+     },
+     "price": 4.9,
+     "allergens": [
+      "8"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sushi_nigiri",
+   "name": {
+    "de": "Nigiri (je 2 Stk.)",
+    "vi": "Nigiri (mỗi loại 2 miếng)",
+    "en": "Nigiri (2 pcs. each)"
+   },
+   "items": [
+    {
+     "code": "500",
+     "name": {
+      "de": "Inari",
+      "vi": "Inari",
+      "en": "Inari"
+     },
+     "desc": {
+      "de": "Tofutasche",
+      "vi": "Túi đậu phụ",
+      "en": "Tofu pocket"
+     },
+     "price": 4.5,
+     "vegetarian": true
+    },
+    {
+     "code": "501",
+     "name": {
+      "de": "Tamago",
+      "vi": "Tamago (trứng)",
+      "en": "Tamago (egg)"
+     },
+     "desc": {
+      "de": "Eierstich",
+      "vi": "Trứng hấp",
+      "en": "Egg custard"
+     },
+     "price": 4.5,
+     "vegetarian": true
+    },
+    {
+     "code": "502",
+     "name": {
+      "de": "Avocado",
+      "vi": "Bơ",
+      "en": "Avocado"
+     },
+     "price": 4.5,
+     "vegetarian": true
+    },
+    {
+     "code": "503",
+     "name": {
+      "de": "Kürbis",
+      "vi": "Bí đỏ",
+      "en": "Pumpkin"
+     },
+     "price": 3.9,
+     "vegetarian": true
+    },
+    {
+     "code": "505",
+     "name": {
+      "de": "Tako",
+      "vi": "Tako (bạch tuộc)",
+      "en": "Tako (octopus)"
+     },
+     "desc": {
+      "de": "Oktopus",
+      "vi": "Bạch tuộc",
+      "en": "Octopus"
+     },
+     "price": 4.9
+    },
+    {
+     "code": "506",
+     "name": {
+      "de": "Kani",
+      "vi": "Kani (thịt cua)",
+      "en": "Kani (crab meat)"
+     },
+     "desc": {
+      "de": "Krebsfleisch",
+      "vi": "Thịt cua",
+      "en": "Crab meat"
+     },
+     "price": 4.5
+    },
+    {
+     "code": "507",
+     "name": {
+      "de": "Maguro",
+      "vi": "Maguro (cá ngừ)",
+      "en": "Maguro (tuna)"
+     },
+     "desc": {
+      "de": "Thunfisch",
+      "vi": "Cá ngừ",
+      "en": "Tuna"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "508",
+     "name": {
+      "de": "Maguro Tataki",
+      "vi": "Maguro Tataki",
+      "en": "Maguro Tataki"
+     },
+     "desc": {
+      "de": "gegrillter Thunfisch mit Zwiebeln",
+      "vi": "cá ngừ nướng với hành tây",
+      "en": "grilled tuna with onions"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "509",
+     "name": {
+      "de": "Ebi",
+      "vi": "Ebi (tôm)",
+      "en": "Ebi (prawn)"
+     },
+     "desc": {
+      "de": "Scampi",
+      "vi": "Tôm scampi",
+      "en": "Scampi"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "512",
+     "name": {
+      "de": "Unagi",
+      "vi": "Unagi (lươn)",
+      "en": "Unagi (eel)"
+     },
+     "desc": {
+      "de": "Aal",
+      "vi": "Lươn",
+      "en": "Eel"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "516",
+     "name": {
+      "de": "Sake",
+      "vi": "Sake (cá hồi)",
+      "en": "Sake (salmon)"
+     },
+     "desc": {
+      "de": "Lachs",
+      "vi": "Cá hồi",
+      "en": "Salmon"
+     },
+     "price": 5.5
+    },
+    {
+     "code": "517",
+     "name": {
+      "de": "Sake Tataki",
+      "vi": "Sake Tataki",
+      "en": "Sake Tataki"
+     },
+     "desc": {
+      "de": "Flambierter Lachs mit Teriyaki Sauce",
+      "vi": "Cá hồi áp chảo lửa với sốt teriyaki",
+      "en": "Flambéed salmon with teriyaki sauce"
+     },
+     "price": 5.9
+    }
+   ]
+  },
+  {
+   "id": "sushi_maki",
+   "name": {
+    "de": "Maki (aufgeschnitten in 6 Stk.)",
+    "vi": "Maki (cắt 6 miếng)",
+    "en": "Maki (cut into 6 pcs.)"
+   },
+   "items": [
+    {
+     "code": "528",
+     "name": {
+      "de": "Mango",
+      "vi": "Xoài",
+      "en": "Mango"
+     },
+     "price": 5.5,
+     "vegetarian": true
+    },
+    {
+     "code": "529",
+     "name": {
+      "de": "Paprika",
+      "vi": "Ớt chuông",
+      "en": "Bell pepper"
+     },
+     "price": 4.9,
+     "vegetarian": true
+    },
+    {
+     "code": "530",
+     "name": {
+      "de": "Kappa",
+      "vi": "Kappa (dưa chuột)",
+      "en": "Kappa (cucumber)"
+     },
+     "desc": {
+      "de": "Gurken",
+      "vi": "Dưa chuột",
+      "en": "Cucumber"
+     },
+     "price": 4.9,
+     "vegetarian": true
+    },
+    {
+     "code": "531",
+     "name": {
+      "de": "Avocado",
+      "vi": "Bơ",
+      "en": "Avocado"
+     },
+     "price": 5.5,
+     "vegetarian": true
+    },
+    {
+     "code": "532",
+     "name": {
+      "de": "Kampyo",
+      "vi": "Kampyo",
+      "en": "Kampyo"
+     },
+     "desc": {
+      "de": "eingelegter Kürbis",
+      "vi": "bí ngâm",
+      "en": "pickled pumpkin"
+     },
+     "price": 4.9,
+     "vegetarian": true
+    },
+    {
+     "code": "533",
+     "name": {
+      "de": "Oshinko",
+      "vi": "Oshinko",
+      "en": "Oshinko"
+     },
+     "desc": {
+      "de": "eingelegter Rettich",
+      "vi": "củ cải ngâm",
+      "en": "pickled radish"
+     },
+     "price": 4.9,
+     "vegetarian": true
+    },
+    {
+     "code": "534",
+     "name": {
+      "de": "Tamago",
+      "vi": "Tamago (trứng)",
+      "en": "Tamago (egg)"
+     },
+     "desc": {
+      "de": "Eierstich",
+      "vi": "Trứng hấp",
+      "en": "Egg custard"
+     },
+     "price": 5.5,
+     "vegetarian": true
+    },
+    {
+     "code": "535",
+     "name": {
+      "de": "Sake Avocado",
+      "vi": "Sake Avocado (cá hồi bơ)",
+      "en": "Sake Avocado (salmon avocado)"
+     },
+     "desc": {
+      "de": "Lachs & Avocado",
+      "vi": "Cá hồi & bơ",
+      "en": "Salmon & avocado"
+     },
+     "price": 6.5
+    },
+    {
+     "code": "536",
+     "name": {
+      "de": "Sake",
+      "vi": "Sake (cá hồi)",
+      "en": "Sake (salmon)"
+     },
+     "desc": {
+      "de": "Lachs",
+      "vi": "Cá hồi",
+      "en": "Salmon"
+     },
+     "price": 6.5
+    },
+    {
+     "code": "526",
+     "name": {
+      "de": "Spicy Sake",
+      "vi": "Spicy Sake",
+      "en": "Spicy Sake"
+     },
+     "desc": {
+      "de": "Lachs, Lauchzwiebeln, scharf",
+      "vi": "Cá hồi, hành lá, cay",
+      "en": "Salmon, spring onions, spicy"
+     },
+     "price": 6.5,
+     "spicy": true
+    },
+    {
+     "code": "537",
+     "name": {
+      "de": "Tekka",
+      "vi": "Tekka (cá ngừ)",
+      "en": "Tekka (tuna)"
+     },
+     "desc": {
+      "de": "Thunfisch",
+      "vi": "Cá ngừ",
+      "en": "Tuna"
+     },
+     "price": 6.5
+    },
+    {
+     "code": "538",
+     "name": {
+      "de": "Kani",
+      "vi": "Kani (thịt cua)",
+      "en": "Kani (crab meat)"
+     },
+     "desc": {
+      "de": "Krebsfleisch",
+      "vi": "Thịt cua",
+      "en": "Crab meat"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "539",
+     "name": {
+      "de": "Unagi",
+      "vi": "Unagi (lươn)",
+      "en": "Unagi (eel)"
+     },
+     "desc": {
+      "de": "Flußaal",
+      "vi": "Lươn sông",
+      "en": "River eel"
+     },
+     "price": 6.9
+    },
+    {
+     "code": "540",
+     "name": {
+      "de": "Ebi",
+      "vi": "Ebi (tôm)",
+      "en": "Ebi (prawn)"
+     },
+     "desc": {
+      "de": "gekochte Garnelen",
+      "vi": "tôm luộc",
+      "en": "cooked prawns"
+     },
+     "price": 6.5
+    },
+    {
+     "code": "541",
+     "name": {
+      "de": "Spicy Tuna",
+      "vi": "Spicy Tuna",
+      "en": "Spicy Tuna"
+     },
+     "desc": {
+      "de": "Thunfisch & Chili",
+      "vi": "Cá ngừ & ớt",
+      "en": "Tuna & chili"
+     },
+     "price": 6.2,
+     "spicy": true
+    },
+    {
+     "code": "542",
+     "name": {
+      "de": "Tekka Negi",
+      "vi": "Tekka Negi",
+      "en": "Tekka Negi"
+     },
+     "desc": {
+      "de": "Gekochter Thunfisch mit Mayo, Lauchzwiebeln",
+      "vi": "Cá ngừ chín với mayo, hành lá",
+      "en": "Cooked tuna with mayo, spring onions"
+     },
+     "price": 6.5
+    }
+   ]
+  },
+  {
+   "id": "sushi_temaki",
+   "name": {
+    "de": "Temaki",
+    "vi": "Temaki",
+    "en": "Temaki"
+   },
+   "items": [
+    {
+     "code": "550",
+     "name": {
+      "de": "Negitoro",
+      "vi": "Negitoro",
+      "en": "Negitoro"
+     },
+     "desc": {
+      "de": "gehackter Thunfisch & Lauchzwiebeln",
+      "vi": "cá ngừ băm & hành lá",
+      "en": "minced tuna & spring onions"
+     },
+     "price": 6.9
+    },
+    {
+     "code": "551",
+     "name": {
+      "de": "California",
+      "vi": "California",
+      "en": "California"
+     },
+     "desc": {
+      "de": "Krebsfleisch & Avocado",
+      "vi": "Thịt cua & bơ",
+      "en": "Crab meat & avocado"
+     },
+     "price": 6.5
+    },
+    {
+     "code": "552",
+     "name": {
+      "de": "Unagi",
+      "vi": "Unagi (lươn)",
+      "en": "Unagi (eel)"
+     },
+     "desc": {
+      "de": "Flussaal & Avocado",
+      "vi": "Lươn sông & bơ",
+      "en": "River eel & avocado"
+     },
+     "price": 7.5
+    },
+    {
+     "code": "553",
+     "name": {
+      "de": "Sake",
+      "vi": "Sake (cá hồi)",
+      "en": "Sake (salmon)"
+     },
+     "desc": {
+      "de": "Lachs, Avocado & Masago",
+      "vi": "Cá hồi, bơ & Masago",
+      "en": "Salmon, avocado & masago"
+     },
+     "price": 7.5
+    },
+    {
+     "code": "554",
+     "name": {
+      "de": "Ebi",
+      "vi": "Ebi (tôm)",
+      "en": "Ebi (prawn)"
+     },
+     "desc": {
+      "de": "Panierte Garnelen, Gurke & Masago",
+      "vi": "Tôm tẩm bột chiên, dưa chuột & Masago",
+      "en": "Breaded prawns, cucumber & masago"
+     },
+     "price": 7.5
+    },
+    {
+     "code": "555",
+     "name": {
+      "de": "Avo",
+      "vi": "Bơ",
+      "en": "Avocado"
+     },
+     "desc": {
+      "de": "Avocado, Gurke, Paprika",
+      "vi": "Bơ, dưa chuột, ớt chuông",
+      "en": "Avocado, cucumber, bell pepper"
+     },
+     "price": 6.5,
+     "vegetarian": true
+    },
+    {
+     "code": "556",
+     "name": {
+      "de": "Mango",
+      "vi": "Xoài",
+      "en": "Mango"
+     },
+     "desc": {
+      "de": "Mango, Rucola, Paprika",
+      "vi": "Xoài, rau rocket, ớt chuông",
+      "en": "Mango, rocket, bell pepper"
+     },
+     "price": 6.5,
+     "vegetarian": true
+    }
+   ]
+  },
+  {
+   "id": "sushi_sandwiches",
+   "name": {
+    "de": "Sandwiches (jew. 4 Stk.)",
+    "vi": "Sandwich (mỗi loại 4 miếng)",
+    "en": "Sandwiches (4 pcs. each)"
+   },
+   "items": [
+    {
+     "code": "520",
+     "name": {
+      "de": "Everest",
+      "vi": "Everest",
+      "en": "Everest"
+     },
+     "desc": {
+      "de": "mit Avocado & Sesam",
+      "vi": "với bơ & vừng",
+      "en": "with avocado & sesame"
+     },
+     "price": 6.9,
+     "vegetarian": true
+    },
+    {
+     "code": "521",
+     "name": {
+      "de": "Tekka",
+      "vi": "Tekka (cá ngừ)",
+      "en": "Tekka (tuna)"
+     },
+     "desc": {
+      "de": "mit Thunfisch, Lauchzwiebeln & Chili",
+      "vi": "với cá ngừ, hành lá & ớt",
+      "en": "with tuna, spring onions & chili"
+     },
+     "price": 7.9,
+     "spicy": true
+    },
+    {
+     "code": "522",
+     "name": {
+      "de": "Playcu",
+      "vi": "Playcu",
+      "en": "Playcu"
+     },
+     "desc": {
+      "de": "mit gedämpftem Thunfisch & Chili",
+      "vi": "với cá ngừ hấp & ớt",
+      "en": "with steamed tuna & chili"
+     },
+     "price": 7.9,
+     "spicy": true
+    },
+    {
+     "code": "523",
+     "name": {
+      "de": "Himalaya",
+      "vi": "Himalaya",
+      "en": "Himalaya"
+     },
+     "desc": {
+      "de": "mit Garnelen, Mayo, Sesam",
+      "vi": "với tôm, mayo, vừng",
+      "en": "with prawns, mayo, sesame"
+     },
+     "price": 7.9
+    },
+    {
+     "code": "524",
+     "name": {
+      "de": "Alpen",
+      "vi": "Alpen",
+      "en": "Alpen"
+     },
+     "desc": {
+      "de": "mit Lachs & Avocado",
+      "vi": "với cá hồi & bơ",
+      "en": "with salmon & avocado"
+     },
+     "price": 7.9
+    }
+   ]
+  },
+  {
+   "id": "sushi_inside_out",
+   "name": {
+    "de": "Inside-Out-Maki (aufgeschnitten in 8 Stk.)",
+    "vi": "Inside-Out-Maki (cắt 8 miếng)",
+    "en": "Inside-Out-Maki (cut into 8 pcs.)"
+   },
+   "items": [
+    {
+     "code": "560",
+     "name": {
+      "de": "Alaska",
+      "vi": "Alaska",
+      "en": "Alaska"
+     },
+     "desc": {
+      "de": "Lachs & Avocado, Sesam",
+      "vi": "Cá hồi & bơ, vừng",
+      "en": "Salmon & avocado, sesame"
+     },
+     "price": 9.5
+    },
+    {
+     "code": "561",
+     "name": {
+      "de": "Sakekawa",
+      "vi": "Sakekawa",
+      "en": "Sakekawa"
+     },
+     "desc": {
+      "de": "Panierter Lachs, Avocado, Sesam",
+      "vi": "Cá hồi tẩm bột chiên, bơ, vừng",
+      "en": "Breaded salmon, avocado, sesame"
+     },
+     "price": 9.9,
+     "allergens": [
+      "1"
+     ]
+    },
+    {
+     "code": "562",
+     "name": {
+      "de": "Spicy Sake",
+      "vi": "Spicy Sake",
+      "en": "Spicy Sake"
+     },
+     "desc": {
+      "de": "Scharfer Lachs, Gurke, Fischrogen",
+      "vi": "Cá hồi cay, dưa chuột, trứng cá",
+      "en": "Spicy salmon, cucumber, fish roe"
+     },
+     "price": 9.9,
+     "spicy": true
+    },
+    {
+     "code": "563",
+     "name": {
+      "de": "Tori Karaage",
+      "vi": "Tori Karaage",
+      "en": "Tori Karaage"
+     },
+     "desc": {
+      "de": "Panierte Hühnerbrust, Gurke, Mayo, Sesam, Philadelphia",
+      "vi": "Ức gà tẩm bột chiên, dưa chuột, mayo, vừng, phô mai kem",
+      "en": "Breaded chicken breast, cucumber, mayo, sesame, cream cheese"
+     },
+     "price": 9.9,
+     "allergens": [
+      "1"
+     ]
+    },
+    {
+     "code": "564",
+     "name": {
+      "de": "California",
+      "vi": "California",
+      "en": "California"
+     },
+     "desc": {
+      "de": "Krebsfleisch, Avo, Sesam",
+      "vi": "Thịt cua, bơ, vừng",
+      "en": "Crab meat, avocado, sesame"
+     },
+     "price": 9.5
+    },
+    {
+     "code": "565",
+     "name": {
+      "de": "California Masago",
+      "vi": "California Masago",
+      "en": "California Masago"
+     },
+     "desc": {
+      "de": "Krebsfleisch, Avo, fliegender Fisch-Rogen",
+      "vi": "Thịt cua, bơ, trứng cá chuồn",
+      "en": "Crab meat, avocado, flying fish roe"
+     },
+     "price": 9.9
+    },
+    {
+     "code": "566",
+     "name": {
+      "de": "Tekka Roll",
+      "vi": "Tekka Roll",
+      "en": "Tekka Roll"
+     },
+     "desc": {
+      "de": "Thunfisch, Avo, Sesam",
+      "vi": "Cá ngừ, bơ, vừng",
+      "en": "Tuna, avocado, sesame"
+     },
+     "price": 9.9
+    },
+    {
+     "code": "567",
+     "name": {
+      "de": "Kappa Roll",
+      "vi": "Kappa Roll",
+      "en": "Kappa Roll"
+     },
+     "desc": {
+      "de": "Gurken, Philadelphia, Sesam",
+      "vi": "Dưa chuột, phô mai kem, vừng",
+      "en": "Cucumber, cream cheese, sesame"
+     },
+     "price": 8.9,
+     "vegetarian": true
+    },
+    {
+     "code": "568",
+     "name": {
+      "de": "Sake Philadelphia",
+      "vi": "Sake Philadelphia",
+      "en": "Sake Philadelphia"
+     },
+     "desc": {
+      "de": "Lachs, Philadelphia, Gurke, Sesam",
+      "vi": "Cá hồi, phô mai kem, dưa chuột, vừng",
+      "en": "Salmon, cream cheese, cucumber, sesame"
+     },
+     "price": 9.9
+    },
+    {
+     "code": "569",
+     "name": {
+      "de": "Alaska Masago",
+      "vi": "Alaska Masago",
+      "en": "Alaska Masago"
+     },
+     "desc": {
+      "de": "Lachs, Avo, Philadelphia, Fischrogen",
+      "vi": "Cá hồi, bơ, phô mai kem, trứng cá",
+      "en": "Salmon, avocado, cream cheese, fish roe"
+     },
+     "price": 9.9
+    },
+    {
+     "code": "570",
+     "name": {
+      "de": "Unagi",
+      "vi": "Unagi (lươn)",
+      "en": "Unagi (eel)"
+     },
+     "desc": {
+      "de": "Flussaal, Avo, Philadelphia, Sesam",
+      "vi": "Lươn sông, bơ, phô mai kem, vừng",
+      "en": "River eel, avocado, cream cheese, sesame"
+     },
+     "price": 10.9
+    },
+    {
+     "code": "571",
+     "name": {
+      "de": "Tuna Philadelphia",
+      "vi": "Tuna Philadelphia",
+      "en": "Tuna Philadelphia"
+     },
+     "desc": {
+      "de": "Thunfisch, Gurke, Sesam",
+      "vi": "Cá ngừ, dưa chuột, vừng",
+      "en": "Tuna, cucumber, sesame"
+     },
+     "price": 9.9
+    },
+    {
+     "code": "572",
+     "name": {
+      "de": "Ebi Roll",
+      "vi": "Ebi Roll",
+      "en": "Ebi Roll"
+     },
+     "desc": {
+      "de": "Gekochte Garnelen, Avo, Sesam",
+      "vi": "Tôm luộc, bơ, vừng",
+      "en": "Cooked prawns, avocado, sesame"
+     },
+     "price": 9.9
+    },
+    {
+     "code": "573",
+     "name": {
+      "de": "Ebi Tempura Roll",
+      "vi": "Ebi Tempura Roll",
+      "en": "Ebi Tempura Roll"
+     },
+     "desc": {
+      "de": "Panierte Garnelen, Avo, Sesam, Philadelphia",
+      "vi": "Tôm tẩm bột chiên, bơ, vừng, phô mai kem",
+      "en": "Breaded prawns, avocado, sesame, cream cheese"
+     },
+     "price": 10.9,
+     "allergens": [
+      "1"
+     ]
+    },
+    {
+     "code": "574",
+     "name": {
+      "de": "Avocado Roll",
+      "vi": "Avocado Roll",
+      "en": "Avocado Roll"
+     },
+     "desc": {
+      "de": "Avocado, Philadelphia, Sesam",
+      "vi": "Bơ, phô mai kem, vừng",
+      "en": "Avocado, cream cheese, sesame"
+     },
+     "price": 8.9,
+     "vegetarian": true
+    },
+    {
+     "code": "575",
+     "name": {
+      "de": "Mango Roll",
+      "vi": "Mango Roll",
+      "en": "Mango Roll"
+     },
+     "desc": {
+      "de": "Mango, Paprika, Rucola, Sesam",
+      "vi": "Xoài, ớt chuông, rau rocket, vừng",
+      "en": "Mango, bell pepper, rocket, sesame"
+     },
+     "price": 8.9,
+     "vegetarian": true
+    },
+    {
+     "code": "576",
+     "name": {
+      "de": "California Tempura Roll",
+      "vi": "California Tempura Roll",
+      "en": "California Tempura Roll"
+     },
+     "desc": {
+      "de": "Paniertes Krebsfleisch, Avo, Sesam, Philadelphia",
+      "vi": "Thịt cua tẩm bột chiên, bơ, vừng, phô mai kem",
+      "en": "Breaded crab meat, avocado, sesame, cream cheese"
+     },
+     "price": 9.9
+    },
+    {
+     "code": "577",
+     "name": {
+      "de": "Tamago Roll",
+      "vi": "Tamago Roll",
+      "en": "Tamago Roll"
+     },
+     "desc": {
+      "de": "Ei-Omelett, Avo, Sesam",
+      "vi": "Trứng chiên, bơ, vừng",
+      "en": "Egg omelette, avocado, sesame"
+     },
+     "price": 8.9,
+     "vegetarian": true
+    },
+    {
+     "code": "578",
+     "name": {
+      "de": "Ebi Tempura",
+      "vi": "Ebi Tempura",
+      "en": "Ebi Tempura"
+     },
+     "desc": {
+      "de": "Panierte Ebi, Mango, Philadelphia, Rucola",
+      "vi": "Ebi tẩm bột chiên, xoài, phô mai kem, rau rocket",
+      "en": "Breaded Ebi, mango, cream cheese, rocket"
+     },
+     "price": 10.9
+    },
+    {
+     "code": "579",
+     "name": {
+      "de": "Rucola Lachs Roll",
+      "vi": "Rucola Lachs Roll",
+      "en": "Rocket Salmon Roll"
+     },
+     "desc": {
+      "de": "Rucola, Philadelphia, Lachs, Gurke, Sesam",
+      "vi": "Rau rocket, phô mai kem, cá hồi, dưa chuột, vừng",
+      "en": "Rocket, cream cheese, salmon, cucumber, sesame"
+     },
+     "price": 8.9
+    }
+   ]
+  },
+  {
+   "id": "sushi_gegrillte_io",
+   "name": {
+    "de": "Gegrillte I.O-Maki (8 Stk.)",
+    "vi": "I.O-Maki nướng (8 miếng)",
+    "en": "Grilled I.O-Maki (8 pcs.)"
+   },
+   "desc": {
+    "de": "serviert mit Teriyaki-Sauce & hausgemachter Cocktail-Sauce",
+    "vi": "dùng kèm sốt teriyaki & sốt cocktail nhà làm",
+    "en": "served with teriyaki sauce & homemade cocktail sauce"
+   },
+   "items": [
+    {
+     "code": "580",
+     "name": {
+      "de": "Salmon Tataki",
+      "vi": "Salmon Tataki",
+      "en": "Salmon Tataki"
+     },
+     "desc": {
+      "de": "Gegrillter Lachs, Philadelphia, Avo, Sesam",
+      "vi": "Cá hồi nướng, phô mai kem, bơ, vừng",
+      "en": "Grilled salmon, cream cheese, avocado, sesame"
+     },
+     "price": 10.5
+    },
+    {
+     "code": "581",
+     "name": {
+      "de": "Salmon Tataki Masago",
+      "vi": "Salmon Tataki Masago",
+      "en": "Salmon Tataki Masago"
+     },
+     "desc": {
+      "de": "Gegrillter Lachs mit Avo, Philadelphia, Fischrogen",
+      "vi": "Cá hồi nướng với bơ, phô mai kem, trứng cá",
+      "en": "Grilled salmon with avocado, cream cheese, fish roe"
+     },
+     "price": 10.9
+    },
+    {
+     "code": "582",
+     "name": {
+      "de": "Tuna Tataki",
+      "vi": "Tuna Tataki",
+      "en": "Tuna Tataki"
+     },
+     "desc": {
+      "de": "Gegrillter Thunfisch, Philadelphia, Avo, Sesam",
+      "vi": "Cá ngừ nướng, phô mai kem, bơ, vừng",
+      "en": "Grilled tuna, cream cheese, avocado, sesame"
+     },
+     "price": 11.5
+    },
+    {
+     "code": "583",
+     "name": {
+      "de": "Tuna Tataki Masago",
+      "vi": "Tuna Tataki Masago",
+      "en": "Tuna Tataki Masago"
+     },
+     "desc": {
+      "de": "Gegrillter Thunfisch mit Avo, Philadelphia, Masago",
+      "vi": "Cá ngừ nướng với bơ, phô mai kem, Masago",
+      "en": "Grilled tuna with avocado, cream cheese, masago"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "584",
+     "name": {
+      "de": "Ebi Tataki",
+      "vi": "Ebi Tataki",
+      "en": "Ebi Tataki"
+     },
+     "desc": {
+      "de": "Gegrillte Garnelen, Mayo, Avo, Lauchzwiebeln, Sesam",
+      "vi": "Tôm nướng, mayo, bơ, hành lá, vừng",
+      "en": "Grilled prawns, mayo, avocado, spring onions, sesame"
+     },
+     "price": 11.5
+    },
+    {
+     "code": "585",
+     "name": {
+      "de": "Ebi Tataki mit Fischrogen",
+      "vi": "Ebi Tataki với trứng cá",
+      "en": "Ebi Tataki with fish roe"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "586",
+     "name": {
+      "de": "Tori Tataki Sesam",
+      "vi": "Tori Tataki vừng",
+      "en": "Tori Tataki Sesame"
+     },
+     "desc": {
+      "de": "Gegrilltes Hühnerfleisch, Mayo, Gurke, Sesam",
+      "vi": "Gà nướng, mayo, dưa chuột, vừng",
+      "en": "Grilled chicken, mayo, cucumber, sesame"
+     },
+     "price": 10.5
+    },
+    {
+     "code": "587",
+     "name": {
+      "de": "Tori Tataki mit Fischrogen",
+      "vi": "Tori Tataki với trứng cá",
+      "en": "Tori Tataki with fish roe"
+     },
+     "price": 11.9
+    }
+   ]
+  },
+  {
+   "id": "sushi_tempura_big_roll",
+   "name": {
+    "de": "Tempura Big Roll / Panierte Roll",
+    "vi": "Tempura Big Roll / Roll tẩm bột chiên",
+    "en": "Tempura Big Roll / Breaded Roll"
+   },
+   "desc": {
+    "de": "mit Spezial-Unagi-Soße und Cocktail-Sauce",
+    "vi": "với sốt Unagi đặc biệt và sốt cocktail",
+    "en": "with special unagi sauce and cocktail sauce"
+   },
+   "allergens": [
+    "7"
+   ],
+   "items": [
+    {
+     "code": "701",
+     "name": {
+      "de": "Alaska Roll",
+      "vi": "Alaska Roll",
+      "en": "Alaska Roll"
+     },
+     "desc": {
+      "de": "Panierte Rolle mit Lachs, Philadelphia, Avo",
+      "vi": "Roll tẩm bột chiên với cá hồi, phô mai kem, bơ",
+      "en": "Breaded roll with salmon, cream cheese, avocado"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "702",
+     "name": {
+      "de": "Tokyo Roll",
+      "vi": "Tokyo Roll",
+      "en": "Tokyo Roll"
+     },
+     "desc": {
+      "de": "Panierte Rolle mit gekochten Garnelen, Avo, Gurke, Masago, Philadelphia",
+      "vi": "Roll tẩm bột chiên với tôm luộc, bơ, dưa chuột, Masago, phô mai kem",
+      "en": "Breaded roll with cooked prawns, avocado, cucumber, masago, cream cheese"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "703",
+     "name": {
+      "de": "Fujosama Roll",
+      "vi": "Fujosama Roll",
+      "en": "Fujosama Roll"
+     },
+     "desc": {
+      "de": "mit gekochtem Thunfisch, Lauch, Gurke, Philadelphia",
+      "vi": "với cá ngừ chín, hành boa rô, dưa chuột, phô mai kem",
+      "en": "with cooked tuna, leek, cucumber, cream cheese"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "704",
+     "name": {
+      "de": "Xakitori Roll",
+      "vi": "Xakitori Roll",
+      "en": "Xakitori Roll"
+     },
+     "desc": {
+      "de": "mit Lachs, Surimi, Avo, Gurke",
+      "vi": "với cá hồi, surimi, bơ, dưa chuột",
+      "en": "with salmon, surimi, avocado, cucumber"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "705",
+     "name": {
+      "de": "Spicy Tuna Roll",
+      "vi": "Spicy Tuna Roll",
+      "en": "Spicy Tuna Roll"
+     },
+     "desc": {
+      "de": "mit rohem Thunfisch, Lauch, Chili, Gurke",
+      "vi": "với cá ngừ sống, hành boa rô, ớt, dưa chuột",
+      "en": "with raw tuna, leek, chili, cucumber"
+     },
+     "price": 11.9,
+     "spicy": true
+    },
+    {
+     "code": "706",
+     "name": {
+      "de": "Buddha Roll",
+      "vi": "Buddha Roll",
+      "en": "Buddha Roll"
+     },
+     "desc": {
+      "de": "Panierte Rolle mit Avo, Gurke, Rettich, Kürbis",
+      "vi": "Roll tẩm bột chiên với bơ, dưa chuột, củ cải, bí",
+      "en": "Breaded roll with avocado, cucumber, radish, pumpkin"
+     },
+     "price": 10.9,
+     "vegetarian": true
+    },
+    {
+     "code": "715",
+     "name": {
+      "de": "Tempel Roll",
+      "vi": "Tempel Roll",
+      "en": "Tempel Roll"
+     },
+     "desc": {
+      "de": "Panierte Rolle mit Mango, Paprika, Gurke",
+      "vi": "Roll tẩm bột chiên với xoài, ớt chuông, dưa chuột",
+      "en": "Breaded roll with mango, bell pepper, cucumber"
+     },
+     "price": 10.9,
+     "vegetarian": true
+    },
+    {
+     "code": "716",
+     "name": {
+      "de": "Ebi Roll",
+      "vi": "Ebi Roll",
+      "en": "Ebi Roll"
+     },
+     "desc": {
+      "de": "Panierte Rolle mit Ebi Tempura, Mango, Kürbis, Fischrogen, Philadelphia",
+      "vi": "Roll tẩm bột chiên với Ebi Tempura, xoài, bí, trứng cá, phô mai kem",
+      "en": "Breaded roll with Ebi Tempura, mango, pumpkin, fish roe, cream cheese"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "717",
+     "name": {
+      "de": "Unagi Roll",
+      "vi": "Unagi Roll",
+      "en": "Unagi Roll"
+     },
+     "desc": {
+      "de": "Panierte Rolle mit Aal, Tamago, Fischrogen, Avo, Philadelphia",
+      "vi": "Roll tẩm bột chiên với lươn, Tamago, trứng cá, bơ, phô mai kem",
+      "en": "Breaded roll with eel, tamago, fish roe, avocado, cream cheese"
+     },
+     "price": 13.9
+    }
+   ]
+  },
+  {
+   "id": "sushi_futo_roll",
+   "name": {
+    "de": "Futo Roll",
+    "vi": "Futo Roll",
+    "en": "Futo Roll"
+   },
+   "items": [
+    {
+     "code": "707",
+     "name": {
+      "de": "Olanka",
+      "vi": "Olanka",
+      "en": "Olanka"
+     },
+     "desc": {
+      "de": "Gekochter Thunfisch, Lauch, Mayo, Chili, Avocado Mantel",
+      "vi": "Cá ngừ chín, hành boa rô, mayo, ớt, lớp bọc bơ",
+      "en": "Cooked tuna, leek, mayo, chili, avocado wrap"
+     },
+     "price": 10.5,
+     "spicy": true
+    },
+    {
+     "code": "708",
+     "name": {
+      "de": "Crunchy",
+      "vi": "Crunchy",
+      "en": "Crunchy"
+     },
+     "desc": {
+      "de": "Gekochte Garnelen, Aal, Philadelphia, Avocado Mantel",
+      "vi": "Tôm luộc, lươn, phô mai kem, lớp bọc bơ",
+      "en": "Cooked prawns, eel, cream cheese, avocado wrap"
+     },
+     "price": 11.5
+    },
+    {
+     "code": "709",
+     "name": {
+      "de": "Sakura",
+      "vi": "Sakura",
+      "en": "Sakura"
+     },
+     "desc": {
+      "de": "Lachs, Avo, Gurke, Philadelphia, Masago, Lachs Mantel",
+      "vi": "Cá hồi, bơ, dưa chuột, phô mai kem, Masago, lớp bọc cá hồi",
+      "en": "Salmon, avocado, cucumber, cream cheese, masago, salmon wrap"
+     },
+     "price": 12.5
+    },
+    {
+     "code": "710",
+     "name": {
+      "de": "Lachs Tempura",
+      "vi": "Cá hồi Tempura",
+      "en": "Salmon Tempura"
+     },
+     "desc": {
+      "de": "Panierter Lachs, Avo, Gurke, Philadelphia, Sesam",
+      "vi": "Cá hồi tẩm bột chiên, bơ, dưa chuột, phô mai kem, vừng",
+      "en": "Breaded salmon, avocado, cucumber, cream cheese, sesame"
+     },
+     "price": 10.5
+    },
+    {
+     "code": "711",
+     "name": {
+      "de": "Ebi Tempura",
+      "vi": "Ebi Tempura",
+      "en": "Ebi Tempura"
+     },
+     "desc": {
+      "de": "Panierte Garnelen, Avo, Gurke, Philadelphia, Fischrogen, Sesam",
+      "vi": "Tôm tẩm bột chiên, bơ, dưa chuột, phô mai kem, trứng cá, vừng",
+      "en": "Breaded prawns, avocado, cucumber, cream cheese, fish roe, sesame"
+     },
+     "price": 10.5
+    },
+    {
+     "code": "713",
+     "name": {
+      "de": "Budda Futo Roll",
+      "vi": "Budda Futo Roll",
+      "en": "Budda Futo Roll"
+     },
+     "desc": {
+      "de": "Reisrolle mit Avo, Gurke, Rettich, Kürbis",
+      "vi": "Cuốn cơm với bơ, dưa chuột, củ cải, bí",
+      "en": "Rice roll with avocado, cucumber, radish, pumpkin"
+     },
+     "price": 9.9,
+     "vegetarian": true
+    },
+    {
+     "code": "714",
+     "name": {
+      "de": "Tempel Roll",
+      "vi": "Tempel Roll",
+      "en": "Tempel Roll"
+     },
+     "desc": {
+      "de": "Reisrolle mit Mango, Paprika, Rucola, Gurke",
+      "vi": "Cuốn cơm với xoài, ớt chuông, rau rocket, dưa chuột",
+      "en": "Rice roll with mango, bell pepper, rocket, cucumber"
+     },
+     "price": 9.9,
+     "vegetarian": true
+    }
+   ]
+  },
+  {
+   "id": "sushi_tempura_maki",
+   "name": {
+    "de": "Tempura Maki (6 Stk., panierte Rolls mit Spezial-Unagi-Soße)",
+    "vi": "Tempura Maki (6 miếng, roll tẩm bột chiên với sốt Unagi đặc biệt)",
+    "en": "Tempura Maki (6 pcs., breaded rolls with special unagi sauce)"
+   },
+   "allergens": [
+    "7"
+   ],
+   "items": [
+    {
+     "code": "720",
+     "name": {
+      "de": "Sake Roll",
+      "vi": "Sake Roll",
+      "en": "Sake Roll"
+     },
+     "desc": {
+      "de": "Panierte Maki mit Lachs & Avo",
+      "vi": "Maki tẩm bột chiên với cá hồi & bơ",
+      "en": "Breaded Maki with salmon & avocado"
+     },
+     "price": 8.5
+    },
+    {
+     "code": "721",
+     "name": {
+      "de": "Thunfisch Roll",
+      "vi": "Thunfisch Roll",
+      "en": "Tuna Roll"
+     },
+     "desc": {
+      "de": "Panierte Roll mit Thunfisch & Gurke",
+      "vi": "Roll tẩm bột chiên với cá ngừ & dưa chuột",
+      "en": "Breaded roll with tuna & cucumber"
+     },
+     "price": 8.5
+    },
+    {
+     "code": "722",
+     "name": {
+      "de": "Tuna Roll",
+      "vi": "Tuna Roll",
+      "en": "Tuna Roll"
+     },
+     "desc": {
+      "de": "Panierte Roll mit gekochten Thunfisch",
+      "vi": "Roll tẩm bột chiên với cá ngừ chín",
+      "en": "Breaded roll with cooked tuna"
+     },
+     "price": 8.5
+    },
+    {
+     "code": "723",
+     "name": {
+      "de": "Vegetarisch Roll",
+      "vi": "Vegetarisch Roll (chay)",
+      "en": "Vegetarian Roll"
+     },
+     "desc": {
+      "de": "Panierte Roll mit Avo",
+      "vi": "Roll tẩm bột chiên với bơ",
+      "en": "Breaded roll with avocado"
+     },
+     "price": 7.9,
+     "vegetarian": true
+    },
+    {
+     "code": "724",
+     "name": {
+      "de": "Temple Roll",
+      "vi": "Temple Roll",
+      "en": "Temple Roll"
+     },
+     "desc": {
+      "de": "Panierte Rolle mit Mango, Gurke",
+      "vi": "Roll tẩm bột chiên với xoài, dưa chuột",
+      "en": "Breaded roll with mango, cucumber"
+     },
+     "price": 7.9,
+     "vegetarian": true
+    }
+   ]
+  },
+  {
+   "id": "sashimi",
+   "name": {
+    "de": "Sashimi",
+    "vi": "Sashimi",
+    "en": "Sashimi"
+   },
+   "items": [
+    {
+     "code": "801",
+     "name": {
+      "de": "Sake Aburi (4 Stk.)",
+      "vi": "Sake Aburi (4 miếng)",
+      "en": "Sake Aburi (4 pcs.)"
+     },
+     "desc": {
+      "de": "Kurz gebratener Lachs, Pfeffer-Zitronen, Seetang-Salat, Sesam, Teriyaki-Sauce",
+      "vi": "Cá hồi áp chảo sơ, tiêu-chanh, gỏi rong biển, vừng, sốt teriyaki",
+      "en": "Seared salmon, pepper-lemon, seaweed salad, sesame, teriyaki sauce"
+     },
+     "price": 11.9
+    },
+    {
+     "code": "802",
+     "name": {
+      "de": "Tuna Aburi (4 Stk.)",
+      "vi": "Tuna Aburi (4 miếng)",
+      "en": "Tuna Aburi (4 pcs.)"
+     },
+     "desc": {
+      "de": "Flambierter Thunfisch, Pfeffer-Zitrone, Seetang-Salat, Teriyaki Sauce",
+      "vi": "Cá ngừ áp chảo lửa, tiêu-chanh, gỏi rong biển, sốt teriyaki",
+      "en": "Flambéed tuna, pepper-lemon, seaweed salad, teriyaki sauce"
+     },
+     "price": 12.9
+    },
+    {
+     "code": "803",
+     "name": {
+      "de": "Sake Sashimi (9 Stk.)",
+      "vi": "Sashimi cá hồi (9 miếng)",
+      "en": "Salmon Sashimi (9 pcs.)"
+     },
+     "price": 19.9
+    },
+    {
+     "code": "804",
+     "name": {
+      "de": "Tuna Sashimi (9 Stk.)",
+      "vi": "Sashimi cá ngừ (9 miếng)",
+      "en": "Tuna Sashimi (9 pcs.)"
+     },
+     "price": 23.9
+    },
+    {
+     "code": "805",
+     "name": {
+      "de": "Sake-Tuna Sashimi (9 Stk.)",
+      "vi": "Sashimi cá hồi - cá ngừ (9 miếng)",
+      "en": "Salmon-Tuna Sashimi (9 pcs.)"
+     },
+     "price": 21.9
+    }
+   ]
+  },
+  {
+   "id": "thien_long_rolls",
+   "name": {
+    "de": "Thien Long Rolls (8 Stk.)",
+    "vi": "Thien Long Rolls (8 miếng)",
+    "en": "Thien Long Rolls (8 pcs.)"
+   },
+   "desc": {
+    "de": "Kreative Neuinspirationen von Maki nach Thien Long-Art",
+    "vi": "Những sáng tạo Maki mới theo phong cách Thien Long",
+    "en": "Creative new Maki inspirations Thien Long style"
+   },
+   "allergens": [
+    "7"
+   ],
+   "items": [
+    {
+     "code": "821",
+     "name": {
+      "de": "Salmon on Fire",
+      "vi": "Salmon on Fire",
+      "en": "Salmon on Fire"
+     },
+     "desc": {
+      "de": "Lachs, Mango, Gurke, Philadelphia umwickelt mit flambiertem Lachs",
+      "vi": "Cá hồi, xoài, dưa chuột, phô mai kem cuốn cá hồi áp chảo lửa",
+      "en": "Salmon, mango, cucumber, cream cheese wrapped with flambéed salmon"
+     },
+     "price": 14.9
+    },
+    {
+     "code": "822",
+     "name": {
+      "de": "Tuna on Fire",
+      "vi": "Tuna on Fire",
+      "en": "Tuna on Fire"
+     },
+     "desc": {
+      "de": "Thunfisch, Mango, Gurke, Philadelphia umwickelt mit flambiertem Thunfisch",
+      "vi": "Cá ngừ, xoài, dưa chuột, phô mai kem cuốn cá ngừ áp chảo lửa",
+      "en": "Tuna, mango, cucumber, cream cheese wrapped with flambéed tuna"
+     },
+     "price": 15.9
+    },
+    {
+     "code": "823",
+     "name": {
+      "de": "Rainbow",
+      "vi": "Rainbow",
+      "en": "Rainbow"
+     },
+     "desc": {
+      "de": "Lachs Tempura, Mango, Gurke, Philadelphia umwickelt mit Lachs, Thunfisch, Avocado",
+      "vi": "Cá hồi Tempura, xoài, dưa chuột, phô mai kem cuốn cá hồi, cá ngừ, bơ",
+      "en": "Salmon Tempura, mango, cucumber, cream cheese wrapped with salmon, tuna, avocado"
+     },
+     "price": 15.9
+    },
+    {
+     "code": "824",
+     "name": {
+      "de": "Tokyo by Night",
+      "vi": "Tokyo by Night",
+      "en": "Tokyo by Night"
+     },
+     "desc": {
+      "de": "Ebi Tempura, Gurke, Philadelphia umwickelt mit Mango",
+      "vi": "Ebi Tempura, dưa chuột, phô mai kem cuốn xoài",
+      "en": "Ebi Tempura, cucumber, cream cheese wrapped with mango"
+     },
+     "price": 15.9
+    },
+    {
+     "code": "825",
+     "name": {
+      "de": "White Tiger",
+      "vi": "White Tiger",
+      "en": "White Tiger"
+     },
+     "desc": {
+      "de": "Ebi Tempura, Avo, Mayo umwickelt mit Garnelen",
+      "vi": "Ebi Tempura, bơ, mayo cuốn tôm",
+      "en": "Ebi Tempura, avocado, mayo wrapped with prawns"
+     },
+     "price": 15.9
+    },
+    {
+     "code": "826",
+     "name": {
+      "de": "Sake-Tuna-Tataki",
+      "vi": "Sake-Tuna-Tataki",
+      "en": "Sake-Tuna-Tataki"
+     },
+     "desc": {
+      "de": "Flambierter Lachs, Avo, Gurke, Philadelphia umwickelt mit Tuna-Tataki",
+      "vi": "Cá hồi áp chảo lửa, bơ, dưa chuột, phô mai kem cuốn Tuna Tataki",
+      "en": "Flambéed salmon, avocado, cucumber, cream cheese wrapped with Tuna Tataki"
+     },
+     "price": 15.9
+    },
+    {
+     "code": "827",
+     "name": {
+      "de": "Green Dragon",
+      "vi": "Green Dragon",
+      "en": "Green Dragon"
+     },
+     "desc": {
+      "de": "Ebi Tempura, Mango, Gurke, Philadelphia umwickelt mit Avocado",
+      "vi": "Ebi Tempura, xoài, dưa chuột, phô mai kem cuốn bơ",
+      "en": "Ebi Tempura, mango, cucumber, cream cheese wrapped with avocado"
+     },
+     "price": 15.9
+    },
+    {
+     "code": "828",
+     "name": {
+      "de": "Sake Skin",
+      "vi": "Sake Skin",
+      "en": "Sake Skin"
+     },
+     "desc": {
+      "de": "Gegrillte Lachshaut, Avo, Philadelphia umwickelt mit flambiertem Lachs",
+      "vi": "Da cá hồi nướng, bơ, phô mai kem cuốn cá hồi áp chảo lửa",
+      "en": "Grilled salmon skin, avocado, cream cheese wrapped with flambéed salmon"
+     },
+     "price": 14.9
+    },
+    {
+     "code": "829",
+     "name": {
+      "de": "Black Panther",
+      "vi": "Black Panther",
+      "en": "Black Panther"
+     },
+     "desc": {
+      "de": "Flussaal, Rucola, Paprika umwickelt mit leicht flambiertem Aal",
+      "vi": "Lươn sông, rau rocket, ớt chuông cuốn lươn áp chảo lửa nhẹ",
+      "en": "River eel, rocket, bell pepper wrapped with lightly flambéed eel"
+     },
+     "price": 15.9
+    },
+    {
+     "code": "830",
+     "name": {
+      "de": "Green Lady",
+      "vi": "Green Lady",
+      "en": "Green Lady"
+     },
+     "desc": {
+      "de": "Panierte Avocado, Philadelphia, mit Avocado Mantel",
+      "vi": "Bơ tẩm bột chiên, phô mai kem, lớp bọc bơ",
+      "en": "Breaded avocado, cream cheese, avocado wrap"
+     },
+     "price": 12.9,
+     "vegetarian": true
+    },
+    {
+     "code": "831",
+     "name": {
+      "de": "Rose Garden",
+      "vi": "Rose Garden",
+      "en": "Rose Garden"
+     },
+     "desc": {
+      "de": "Mango, Paprika, Gurke, Philadelphia umwickelt mit Mango",
+      "vi": "Xoài, ớt chuông, dưa chuột, phô mai kem cuốn xoài",
+      "en": "Mango, bell pepper, cucumber, cream cheese wrapped with mango"
+     },
+     "price": 12.9,
+     "vegetarian": true
+    }
+   ]
+  },
+  {
+   "id": "supreme_roll",
+   "name": {
+    "de": "Supreme Roll",
+    "vi": "Supreme Roll",
+    "en": "Supreme Roll"
+   },
+   "items": [
+    {
+     "code": "811",
+     "name": {
+      "de": "Salmon Deluxe",
+      "vi": "Salmon Deluxe",
+      "en": "Salmon Deluxe"
+     },
+     "desc": {
+      "de": "Lachs, Avo, Mango, Philadelphia, Lachs Mantel, Topping mit Lachs Tatar",
+      "vi": "Cá hồi, bơ, xoài, phô mai kem, lớp bọc cá hồi, topping cá hồi tatar",
+      "en": "Salmon, avocado, mango, cream cheese, salmon wrap, salmon tartar topping"
+     },
+     "price": 15.9
+    },
+    {
+     "code": "812",
+     "name": {
+      "de": "Bluefin Tuna Deluxe",
+      "vi": "Bluefin Tuna Deluxe",
+      "en": "Bluefin Tuna Deluxe"
+     },
+     "desc": {
+      "de": "Thunfisch, Avo, Rucola, Philadelphia, Thunfisch Mantel, Topping Thunfisch Tatar leicht flambiert",
+      "vi": "Cá ngừ, bơ, rau rocket, phô mai kem, lớp bọc cá ngừ, topping cá ngừ tatar áp chảo lửa nhẹ",
+      "en": "Tuna, avocado, rocket, cream cheese, tuna wrap, lightly flambéed tuna tartar topping"
+     },
+     "price": 16.9
+    },
+    {
+     "code": "813",
+     "name": {
+      "de": "Black Tiger Deluxe",
+      "vi": "Black Tiger Deluxe",
+      "en": "Black Tiger Deluxe"
+     },
+     "desc": {
+      "de": "Panierte Garnelen, Masago, Avo, Philadelphia mit Garnelen Mantel, Topping Avocado Tatar",
+      "vi": "Tôm tẩm bột chiên, Masago, bơ, phô mai kem với lớp bọc tôm, topping bơ tatar",
+      "en": "Breaded prawns, masago, avocado, cream cheese with prawn wrap, avocado tartar topping"
+     },
+     "price": 16.9
+    },
+    {
+     "code": "814",
+     "name": {
+      "de": "Avocado Deluxe",
+      "vi": "Avocado Deluxe",
+      "en": "Avocado Deluxe"
+     },
+     "desc": {
+      "de": "Avocado, Philadelphia, Avocado Mantel, Topping Avocado Tatar",
+      "vi": "Bơ, phô mai kem, lớp bọc bơ, topping bơ tatar",
+      "en": "Avocado, cream cheese, avocado wrap, avocado tartar topping"
+     },
+     "price": 13.9,
+     "vegetarian": true
+    }
+   ]
+  },
+  {
+   "id": "sommerrolle_roll",
+   "name": {
+    "de": "Sommerrolle Roll (Maki gerollt mit Reispapier, 8 Stk.)",
+    "vi": "Summer Roll (Maki cuốn bánh tráng, 8 miếng)",
+    "en": "Summer Roll (Maki rolled in rice paper, 8 pcs.)"
+   },
+   "items": [
+    {
+     "code": "832",
+     "name": {
+      "de": "Sake, Avocado, Philadelphia",
+      "vi": "Cá hồi, bơ, phô mai kem",
+      "en": "Salmon, avocado, cream cheese"
+     },
+     "price": 8.5
+    },
+    {
+     "code": "833",
+     "name": {
+      "de": "Tekka, Gurke, Philadelphia",
+      "vi": "Cá ngừ, dưa chuột, phô mai kem",
+      "en": "Tuna, cucumber, cream cheese"
+     },
+     "price": 8.9
+    },
+    {
+     "code": "835",
+     "name": {
+      "de": "Ebi Tempura, Gurke, Philadelphia",
+      "vi": "Ebi Tempura, dưa chuột, phô mai kem",
+      "en": "Ebi Tempura, cucumber, cream cheese"
+     },
+     "price": 8.5
+    },
+    {
+     "code": "836",
+     "name": {
+      "de": "Mango, Paprika, Rucola, Sesam",
+      "vi": "Xoài, ớt chuông, rau rocket, vừng",
+      "en": "Mango, bell pepper, rocket, sesame"
+     },
+     "price": 7.5,
+     "vegetarian": true
+    },
+    {
+     "code": "837",
+     "name": {
+      "de": "Avocado, Gurke, Sesam",
+      "vi": "Bơ, dưa chuột, vừng",
+      "en": "Avocado, cucumber, sesame"
+     },
+     "price": 7.5,
+     "vegetarian": true
+    },
+    {
+     "code": "838",
+     "name": {
+      "de": "Kürbis, Rettich, Avocado, Sesam",
+      "vi": "Bí đỏ, củ cải, bơ, vừng",
+      "en": "Pumpkin, radish, avocado, sesame"
+     },
+     "price": 7.5,
+     "vegetarian": true
+    }
+   ]
+  },
+  {
+   "id": "special_menu",
+   "name": {
+    "de": "Special-Menü (des Sushi-Kochs)",
+    "vi": "Set đặc biệt (của đầu bếp sushi)",
+    "en": "Special Menu (by the sushi chef)"
+   },
+   "items": [
+    {
+     "code": "841",
+     "name": {
+      "de": "Sake Set",
+      "vi": "Sake Set",
+      "en": "Sake Set"
+     },
+     "desc": {
+      "de": "6 Sake Maki, 8 Sake I.O-Maki, 2 Sake Nigiri, 6 Sake Sashimi, 6 Alaska Tempura Roll",
+      "vi": "6 Sake Maki, 8 Sake I.O-Maki, 2 Sake Nigiri, 6 Sake Sashimi, 6 Alaska Tempura Roll",
+      "en": "6 Sake Maki, 8 Sake I.O-Maki, 2 Sake Nigiri, 6 Sake Sashimi, 6 Alaska Tempura Roll"
+     },
+     "price": 27.9
+    },
+    {
+     "code": "842",
+     "name": {
+      "de": "Sake Tuna Set",
+      "vi": "Sake Tuna Set",
+      "en": "Sake Tuna Set"
+     },
+     "desc": {
+      "de": "3 Sake Maki, 3 Tuna Maki, 1 Sake Nigiri, 1 Maguro Nigiri, 4 Sake Avocado I.O Maki, 4 Tuna Kappa I.O-Maki, 2 Sake Sashimi, 2 Tuna Sashimi, 6 Alaska Tempura Rolls",
+      "vi": "3 Sake Maki, 3 Tuna Maki, 1 Sake Nigiri, 1 Maguro Nigiri, 4 Sake Avocado I.O Maki, 4 Tuna Kappa I.O-Maki, 2 Sake Sashimi, 2 Tuna Sashimi, 6 Alaska Tempura Roll",
+      "en": "3 Sake Maki, 3 Tuna Maki, 1 Sake Nigiri, 1 Maguro Nigiri, 4 Sake Avocado I.O Maki, 4 Tuna Kappa I.O-Maki, 2 Sake Sashimi, 2 Tuna Sashimi, 6 Alaska Tempura Rolls"
+     },
+     "price": 28.9
+    },
+    {
+     "code": "843",
+     "name": {
+      "de": "Golden Buddha",
+      "vi": "Golden Buddha",
+      "en": "Golden Buddha"
+     },
+     "desc": {
+      "de": "6 Kappa Maki, 4 Vege. I.O-Maki, 4 Vege. I.O Inari, 1 Avocado Nigiri, 1 Inari Nigiri, 6 Buddha Roll, kleiner Seetang-Salat",
+      "vi": "6 Kappa Maki, 4 Vege. I.O-Maki, 4 Vege. I.O Inari, 1 Avocado Nigiri, 1 Inari Nigiri, 6 Buddha Roll, gỏi rong biển nhỏ",
+      "en": "6 Kappa Maki, 4 Vege. I.O-Maki, 4 Vege. I.O Inari, 1 Avocado Nigiri, 1 Inari Nigiri, 6 Buddha Roll, small seaweed salad"
+     },
+     "price": 23.9
+    },
+    {
+     "code": "845",
+     "name": {
+      "de": "Sakura Menü (für 2 Personen)",
+      "vi": "Set Sakura (cho 2 người)",
+      "en": "Sakura Menu (for 2 persons)"
+     },
+     "desc": {
+      "de": "3 Sake Maki, 3 Tuna Maki, 8 Sake Avocado I.O-Maki, 8 Nigiri, 2 Tuna Tataki Nigiri, kleines Sashimi, 6 Alaska Tempura Roll",
+      "vi": "3 Sake Maki, 3 Tuna Maki, 8 Sake Avocado I.O-Maki, 8 Nigiri, 2 Tuna Tataki Nigiri, sashimi nhỏ, 6 Alaska Tempura Roll",
+      "en": "3 Sake Maki, 3 Tuna Maki, 8 Sake Avocado I.O-Maki, 8 Nigiri, 2 Tuna Tataki Nigiri, small sashimi, 6 Alaska Tempura Roll"
+     },
+     "price": 47.9
+    },
+    {
+     "code": "846",
+     "name": {
+      "de": "Thien Long Deluxe (für 2 Personen)",
+      "vi": "Thien Long Deluxe (cho 2 người)",
+      "en": "Thien Long Deluxe (for 2 persons)"
+     },
+     "desc": {
+      "de": "6 Sake Avocado Maki, 2 Sake Nigiri, 2 Unagi Nigiri, 4 Sake on Fire, Sashimi auf Seetang-Salat, 6 Fujosama Roll, 8 Alaska mit Avocado/Tuna/Sake umwickelt",
+      "vi": "6 Sake Avocado Maki, 2 Sake Nigiri, 2 Unagi Nigiri, 4 Sake on Fire, Sashimi trên gỏi rong biển, 6 Fujosama Roll, 8 Alaska cuốn bơ/cá ngừ/cá hồi",
+      "en": "6 Sake Avocado Maki, 2 Sake Nigiri, 2 Unagi Nigiri, 4 Sake on Fire, Sashimi on seaweed salad, 6 Fujosama Roll, 8 Alaska wrapped with avocado/tuna/salmon"
+     },
+     "price": 47.9
+    },
+    {
+     "code": "847",
+     "name": {
+      "de": "Pacific",
+      "vi": "Pacific",
+      "en": "Pacific"
+     },
+     "desc": {
+      "de": "12 Maki (Sake, Tekka), 4 Nigiri (Ebi, Oktopus), 16 In-Out (Green Dragon, Black Panther), Sashimi Mix (Sake, Tekka, Ebi), Seetang Salat",
+      "vi": "12 Maki (Sake, Tekka), 4 Nigiri (Ebi, bạch tuộc), 16 In-Out (Green Dragon, Black Panther), Sashimi thập cẩm (Sake, Tekka, Ebi), gỏi rong biển",
+      "en": "12 Maki (Sake, Tekka), 4 Nigiri (Ebi, octopus), 16 In-Out (Green Dragon, Black Panther), Sashimi mix (Sake, Tekka, Ebi), seaweed salad"
+     },
+     "price": 49.9
+    },
+    {
+     "code": "848",
+     "name": {
+      "de": "East Sea Deluxe",
+      "vi": "East Sea Deluxe",
+      "en": "East Sea Deluxe"
+     },
+     "desc": {
+      "de": "12 Maki (Aal, Ebi), 6 Nigiri (Sake, Tekka, Aal), 16 In-Out (White Tiger, Sake Skin), 12 Tempura Roll (Sake, Tekka), Sashimi Mix (Tekka, Sake, Ebi), Seetang Salat",
+      "vi": "12 Maki (lươn, Ebi), 6 Nigiri (Sake, Tekka, lươn), 16 In-Out (White Tiger, Sake Skin), 12 Tempura Roll (Sake, Tekka), Sashimi thập cẩm (Tekka, Sake, Ebi), gỏi rong biển",
+      "en": "12 Maki (eel, Ebi), 6 Nigiri (Sake, Tekka, eel), 16 In-Out (White Tiger, Sake Skin), 12 Tempura Roll (Sake, Tekka), Sashimi mix (Tekka, Sake, Ebi), seaweed salad"
+     },
+     "price": 69.9
+    }
+   ]
+  },
+  {
+   "id": "sushi_menu_platten",
+   "name": {
+    "de": "Sushi Menü (Platten)",
+    "vi": "Set Sushi (đĩa)",
+    "en": "Sushi Menu (Platters)"
+   },
+   "items": [
+    {
+     "code": "651",
+     "name": {
+      "de": "Sushi Menü 651",
+      "vi": "Set Sushi 651",
+      "en": "Sushi Menu 651"
+     },
+     "desc": {
+      "de": "8x Gurken-Philadelphia-I.O, 8x Avocado-Philadelphia-I.O",
+      "vi": "8x dưa chuột-Philadelphia I.O, 8x bơ-Philadelphia I.O",
+      "en": "8x Cucumber-Philadelphia I.O, 8x Avocado-Philadelphia I.O"
+     },
+     "price": 12.9,
+     "vegetarian": true
+    },
+    {
+     "code": "652",
+     "name": {
+      "de": "Sushi Menü 652",
+      "vi": "Set Sushi 652",
+      "en": "Sushi Menu 652"
+     },
+     "desc": {
+      "de": "6x Avocado-Maki, 8x Avocado-Philadelphia-I.O",
+      "vi": "6x Maki bơ, 8x Avocado-Philadelphia I.O",
+      "en": "6x Avocado Maki, 8x Avocado-Philadelphia I.O"
+     },
+     "price": 12.9,
+     "vegetarian": true
+    },
+    {
+     "code": "653",
+     "name": {
+      "de": "Sushi Menü 653",
+      "vi": "Set Sushi 653",
+      "en": "Sushi Menu 653"
+     },
+     "desc": {
+      "de": "6x Avocado-Maki, 6x Lachs-Maki",
+      "vi": "6x Maki bơ, 6x Maki cá hồi",
+      "en": "6x Avocado Maki, 6x Salmon Maki"
+     },
+     "price": 10.9
+    },
+    {
+     "code": "654",
+     "name": {
+      "de": "Sushi Menü 654",
+      "vi": "Set Sushi 654",
+      "en": "Sushi Menu 654"
+     },
+     "desc": {
+      "de": "2x Nigiri (Lachs, Thunfisch), 6x Avocado-Maki, 6x Lachs-Maki",
+      "vi": "2x Nigiri (cá hồi, cá ngừ), 6x Maki bơ, 6x Maki cá hồi",
+      "en": "2x Nigiri (salmon, tuna), 6x Avocado Maki, 6x Salmon Maki"
+     },
+     "price": 15.9
+    },
+    {
+     "code": "655",
+     "name": {
+      "de": "Sushi Menü 655",
+      "vi": "Set Sushi 655",
+      "en": "Sushi Menu 655"
+     },
+     "desc": {
+      "de": "4x Lachs-Nigiri, 6x Lachs-Maki, 6x Alaska Tempuraroll (paniert)",
+      "vi": "4x Nigiri cá hồi, 6x Maki cá hồi, 6x Alaska Tempura roll (tẩm bột)",
+      "en": "4x Salmon Nigiri, 6x Salmon Maki, 6x Alaska Tempura roll (breaded)"
+     },
+     "price": 20.9
+    },
+    {
+     "code": "666",
+     "name": {
+      "de": "Sushi Menü 666",
+      "vi": "Set Sushi 666",
+      "en": "Sushi Menu 666"
+     },
+     "desc": {
+      "de": "6x Thunfisch-Maki, 8x Alaska Tobiko I.O-Maki, 6x Tokyo-Roll (paniert)",
+      "vi": "6x Maki cá ngừ, 8x Alaska Tobiko I.O-Maki, 6x Tokyo Roll (tẩm bột)",
+      "en": "6x Tuna Maki, 8x Alaska Tobiko I.O-Maki, 6x Tokyo Roll (breaded)"
+     },
+     "price": 20.9
+    },
+    {
+     "code": "667",
+     "name": {
+      "de": "Sushi Menü 667",
+      "vi": "Set Sushi 667",
+      "en": "Sushi Menu 667"
+     },
+     "desc": {
+      "de": "3x Gurken-Maki, 3x Avocado-Maki, 3x Rettich-Maki, 3x Kürbis-Maki, 4x Avocado-Philadelphia-I.O, 4x Gurken-Philadelphia-I.O",
+      "vi": "3x Maki dưa chuột, 3x Maki bơ, 3x Maki củ cải, 3x Maki bí, 4x Avocado-Philadelphia I.O, 4x dưa chuột-Philadelphia I.O",
+      "en": "3x Cucumber Maki, 3x Avocado Maki, 3x Radish Maki, 3x Pumpkin Maki, 4x Avocado-Philadelphia I.O, 4x Cucumber-Philadelphia I.O"
+     },
+     "price": 13.9,
+     "vegetarian": true
+    },
+    {
+     "code": "668",
+     "name": {
+      "de": "Sushi Menü 668",
+      "vi": "Set Sushi 668",
+      "en": "Sushi Menu 668"
+     },
+     "desc": {
+      "de": "3x Thunfisch-Maki, 3x Gurken-Maki, 3x Lachs-Maki, 3x Avocado-Maki, 4x California-Sesam-I.O-Maki, 4x Alaska-Tobiko-I.O-Maki",
+      "vi": "3x Maki cá ngừ, 3x Maki dưa chuột, 3x Maki cá hồi, 3x Maki bơ, 4x California-vừng I.O-Maki, 4x Alaska-Tobiko I.O-Maki",
+      "en": "3x Tuna Maki, 3x Cucumber Maki, 3x Salmon Maki, 3x Avocado Maki, 4x California Sesame I.O-Maki, 4x Alaska Tobiko I.O-Maki"
+     },
+     "price": 19.9
+    },
+    {
+     "code": "669",
+     "name": {
+      "de": "Sushi Menü 669",
+      "vi": "Set Sushi 669",
+      "en": "Sushi Menu 669"
+     },
+     "desc": {
+      "de": "3x Nigiri (Lachs, Thunfisch, Scampi), 4x California-Sesam-I.O-Maki, 4x Alaska-Tobiko-I.O-Maki, 3x Thunfisch-Maki, 3x Lachs-Maki",
+      "vi": "3x Nigiri (cá hồi, cá ngừ, tôm), 4x California-vừng I.O-Maki, 4x Alaska-Tobiko I.O-Maki, 3x Maki cá ngừ, 3x Maki cá hồi",
+      "en": "3x Nigiri (salmon, tuna, scampi), 4x California Sesame I.O-Maki, 4x Alaska Tobiko I.O-Maki, 3x Tuna Maki, 3x Salmon Maki"
+     },
+     "price": 19.9
+    },
+    {
+     "code": "670",
+     "name": {
+      "de": "Sushi Menü 670",
+      "vi": "Set Sushi 670",
+      "en": "Sushi Menu 670"
+     },
+     "desc": {
+      "de": "8x Sakekawa-I.O-Maki (panierter Lachs), 8x Alaska-Tobiko-I.O-Maki, 8x California-Sesam-I.O-Maki",
+      "vi": "8x Sakekawa I.O-Maki (cá hồi tẩm bột), 8x Alaska-Tobiko I.O-Maki, 8x California-vừng I.O-Maki",
+      "en": "8x Sakekawa I.O-Maki (breaded salmon), 8x Alaska Tobiko I.O-Maki, 8x California Sesame I.O-Maki"
+     },
+     "price": 21.9
+    },
+    {
+     "code": "671",
+     "name": {
+      "de": "Sushi Menü 671 (für 2 Personen)",
+      "vi": "Set Sushi 671 (cho 2 người)",
+      "en": "Sushi Menu 671 (for 2 persons)"
+     },
+     "desc": {
+      "de": "10x Nigiri, 3x Lachs-Maki, 3x Thunfisch-Maki, 8x Alaska-Tobiko-I.O-Maki, 8x California-Sesam-I.O-Maki, 3x Avocado-Maki, 3x Gurken-Maki",
+      "vi": "10x Nigiri, 3x Maki cá hồi, 3x Maki cá ngừ, 8x Alaska-Tobiko I.O-Maki, 8x California-vừng I.O-Maki, 3x Maki bơ, 3x Maki dưa chuột",
+      "en": "10x Nigiri, 3x Salmon Maki, 3x Tuna Maki, 8x Alaska Tobiko I.O-Maki, 8x California Sesame I.O-Maki, 3x Avocado Maki, 3x Cucumber Maki"
+     },
+     "price": 41.9
+    },
+    {
+     "code": "672",
+     "name": {
+      "de": "Sushi Menü 672 (ab 2 Personen)",
+      "vi": "Set Sushi 672 (từ 2 người)",
+      "en": "Sushi Menu 672 (from 2 persons)"
+     },
+     "desc": {
+      "de": "12x Nigiri, 3x Avocado-Maki, 3x Gurken-Maki, 3x Lachs-Maki, 3x Thunfisch-Maki, 6x Alaska Tempuraroll (paniert), 4x Alaska-Tobiko-I.O-Maki, 4x Cali.-Sesam-I.O-Maki + Lachs-Sashimi",
+      "vi": "12x Nigiri, 3x Maki bơ, 3x Maki dưa chuột, 3x Maki cá hồi, 3x Maki cá ngừ, 6x Alaska Tempura roll (tẩm bột), 4x Alaska-Tobiko I.O-Maki, 4x Cali.-vừng I.O-Maki + Sashimi cá hồi",
+      "en": "12x Nigiri, 3x Avocado Maki, 3x Cucumber Maki, 3x Salmon Maki, 3x Tuna Maki, 6x Alaska Tempura roll (breaded), 4x Alaska Tobiko I.O-Maki, 4x Cali. Sesame I.O-Maki + Salmon Sashimi"
+     },
+     "price": 56.9
+    },
+    {
+     "code": "673",
+     "name": {
+      "de": "Sushi Menü 673",
+      "vi": "Set Sushi 673",
+      "en": "Sushi Menu 673"
+     },
+     "desc": {
+      "de": "6x Nigiri (3x Lachs, 3x Thunfisch), 4x Alaska-Tobiko-I.O-Maki, 4x Boston-I.O-Maki, 3x Thunfisch-Maki, 3x Lachs-Maki",
+      "vi": "6x Nigiri (3x cá hồi, 3x cá ngừ), 4x Alaska-Tobiko I.O-Maki, 4x Boston I.O-Maki, 3x Maki cá ngừ, 3x Maki cá hồi",
+      "en": "6x Nigiri (3x salmon, 3x tuna), 4x Alaska Tobiko I.O-Maki, 4x Boston I.O-Maki, 3x Tuna Maki, 3x Salmon Maki"
+     },
+     "price": 23.9
+    },
+    {
+     "code": "674",
+     "name": {
+      "de": "Sushi Menü 674",
+      "vi": "Set Sushi 674",
+      "en": "Sushi Menu 674"
+     },
+     "desc": {
+      "de": "3x Avocado-Maki, 3x Gurken-Maki, 2x gegrillte Lachs-Nigiri, 6x Alaska-Tempura-Roll (paniert)",
+      "vi": "3x Maki bơ, 3x Maki dưa chuột, 2x Nigiri cá hồi nướng, 6x Alaska Tempura Roll (tẩm bột)",
+      "en": "3x Avocado Maki, 3x Cucumber Maki, 2x grilled Salmon Nigiri, 6x Alaska Tempura Roll (breaded)"
+     },
+     "price": 22.9
+    }
+   ]
+  },
+  {
+   "id": "sushi_bowl",
+   "name": {
+    "de": "Sushi Bowl",
+    "vi": "Sushi Bowl",
+    "en": "Sushi Bowl"
+   },
+   "desc": {
+    "de": "Schale mit Avocado, Mais, Gurke, eingelegtem Ingwer, japanischer Omelette, Paprika, Mango, Sushi Reis, Saison Salat, mit Teriyaki, Cocktail Soße",
+    "vi": "Bát với bơ, ngô, dưa chuột, gừng ngâm, trứng chiên Nhật, ớt chuông, xoài, cơm sushi, salad theo mùa, sốt teriyaki, sốt cocktail",
+    "en": "Bowl with avocado, corn, cucumber, pickled ginger, Japanese omelette, bell pepper, mango, sushi rice, seasonal salad, teriyaki, cocktail sauce"
+   },
+   "allergens": [
+    "7"
+   ],
+   "items": [
+    {
+     "code": "815",
+     "name": {
+      "de": "Sake (6 Sashimi)",
+      "vi": "Cá hồi (6 sashimi)",
+      "en": "Salmon (6 sashimi)"
+     },
+     "price": 15.5
+    },
+    {
+     "code": "816",
+     "name": {
+      "de": "Flambierte Sake (6 Sashimi)",
+      "vi": "Cá hồi áp chảo lửa (6 sashimi)",
+      "en": "Flambéed salmon (6 sashimi)"
+     },
+     "price": 15.9
+    },
+    {
+     "code": "817",
+     "name": {
+      "de": "Thunfisch (6 Sashimi)",
+      "vi": "Cá ngừ (6 sashimi)",
+      "en": "Tuna (6 sashimi)"
+     },
+     "price": 17.9
+    },
+    {
+     "code": "818",
+     "name": {
+      "de": "Ebi Tempura (5 Stk.)",
+      "vi": "Ebi Tempura (5 miếng)",
+      "en": "Ebi Tempura (5 pcs.)"
+     },
+     "price": 15.5
+    },
+    {
+     "code": "819",
+     "name": {
+      "de": "Veggie",
+      "vi": "Chay",
+      "en": "Veggie"
+     },
+     "price": 13.5,
+     "vegetarian": true
+    }
+   ]
+  },
+  {
+   "id": "getranke_alkoholfrei",
+   "name": {
+    "de": "Alkoholfreie Getränke",
+    "vi": "Đồ uống không cồn",
+    "en": "Non-alcoholic Drinks"
+   },
+   "desc": {
+    "de": "Schorle & Softdrinks, Größen 0,2 l / 0,4 l",
+    "vi": "Soda & nước ngọt, dung tích 0,2 l / 0,4 l",
+    "en": "Spritzers & soft drinks, sizes 0.2 l / 0.4 l"
+   },
+   "items": [
+    {
+     "name": {
+      "de": "Lychee-Saft-Schorle",
+      "vi": "Soda nước vải",
+      "en": "Lychee juice spritzer"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     }
+    },
+    {
+     "name": {
+      "de": "Mango-Saft-Schorle",
+      "vi": "Soda nước xoài",
+      "en": "Mango juice spritzer"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     }
+    },
+    {
+     "name": {
+      "de": "Guaven-Saft-Schorle",
+      "vi": "Soda nước ổi",
+      "en": "Guava juice spritzer"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     }
+    },
+    {
+     "name": {
+      "de": "Maracujasaft-Schorle",
+      "vi": "Soda nước chanh dây",
+      "en": "Passion fruit juice spritzer"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     }
+    },
+    {
+     "name": {
+      "de": "Apfelsaft-Schorle",
+      "vi": "Soda nước táo",
+      "en": "Apple juice spritzer"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     }
+    },
+    {
+     "name": {
+      "de": "Orangen-Saft-Schorle",
+      "vi": "Soda nước cam",
+      "en": "Orange juice spritzer"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     }
+    },
+    {
+     "name": {
+      "de": "Johannisbeer-Schorle",
+      "vi": "Soda nước lý chua",
+      "en": "Blackcurrant juice spritzer"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     }
+    },
+    {
+     "name": {
+      "de": "Bitter Lemon",
+      "vi": "Bitter Lemon",
+      "en": "Bitter Lemon"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     }
+    },
+    {
+     "name": {
+      "de": "Ginger Ale",
+      "vi": "Ginger Ale",
+      "en": "Ginger Ale"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     }
+    },
+    {
+     "name": {
+      "de": "Mineral Wasser",
+      "vi": "Nước khoáng có ga",
+      "en": "Sparkling water"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     }
+    },
+    {
+     "name": {
+      "de": "Stilles Wasser",
+      "vi": "Nước tinh khiết",
+      "en": "Still water"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     }
+    },
+    {
+     "name": {
+      "de": "Mineral / Stilles Wasser",
+      "vi": "Nước khoáng / nước tinh khiết",
+      "en": "Sparkling / still water"
+     },
+     "prices": {
+      "0.75l": 6.9
+     }
+    },
+    {
+     "name": {
+      "de": "Coca-Cola",
+      "vi": "Coca-Cola",
+      "en": "Coca-Cola"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     },
+     "allergens": [
+      "2",
+      "5"
+     ]
+    },
+    {
+     "name": {
+      "de": "Coca-Cola-Zero",
+      "vi": "Coca-Cola Zero",
+      "en": "Coca-Cola Zero"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     },
+     "allergens": [
+      "2",
+      "5"
+     ]
+    },
+    {
+     "name": {
+      "de": "Fanta",
+      "vi": "Fanta",
+      "en": "Fanta"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     },
+     "allergens": [
+      "4"
+     ]
+    },
+    {
+     "name": {
+      "de": "Sprite",
+      "vi": "Sprite",
+      "en": "Sprite"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     },
+     "allergens": [
+      "5"
+     ]
+    },
+    {
+     "name": {
+      "de": "Spezi",
+      "vi": "Spezi (cola pha cam)",
+      "en": "Spezi (cola-orange)"
+     },
+     "prices": {
+      "0.2l": 2.5,
+      "0.4l": 3.5
+     },
+     "allergens": [
+      "2",
+      "5"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "getranke_safte",
+   "name": {
+    "de": "Säfte",
+    "vi": "Nước ép",
+    "en": "Juices"
+   },
+   "desc": {
+    "de": "Größen 0,2 l / 0,4 l",
+    "vi": "Dung tích 0,2 l / 0,4 l",
+    "en": "Sizes 0.2 l / 0.4 l"
+   },
+   "items": [
+    {
+     "name": {
+      "de": "Orangen-Saft",
+      "vi": "Nước ép cam",
+      "en": "Orange juice"
+     },
+     "prices": {
+      "0.2l": 3.5,
+      "0.4l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "KiBa",
+      "vi": "KiBa (anh đào - chuối)",
+      "en": "KiBa (cherry-banana)"
+     },
+     "prices": {
+      "0.2l": 3.5,
+      "0.4l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Bananen-Saft",
+      "vi": "Nước ép chuối",
+      "en": "Banana juice"
+     },
+     "prices": {
+      "0.2l": 3.5,
+      "0.4l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Kirsch-Saft",
+      "vi": "Nước ép anh đào",
+      "en": "Cherry juice"
+     },
+     "prices": {
+      "0.2l": 3.5,
+      "0.4l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Johannisbeer-Saft",
+      "vi": "Nước ép lý chua",
+      "en": "Blackcurrant juice"
+     },
+     "prices": {
+      "0.2l": 3.5,
+      "0.4l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Mango-Saft",
+      "vi": "Nước ép xoài",
+      "en": "Mango juice"
+     },
+     "prices": {
+      "0.2l": 3.5,
+      "0.4l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Lychee-Saft",
+      "vi": "Nước ép vải",
+      "en": "Lychee juice"
+     },
+     "prices": {
+      "0.2l": 3.5,
+      "0.4l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Guaven-Saft",
+      "vi": "Nước ép ổi",
+      "en": "Guava juice"
+     },
+     "prices": {
+      "0.2l": 3.5,
+      "0.4l": 4.5
+     }
+    }
+   ]
+  },
+  {
+   "id": "getranke_kaffee",
+   "name": {
+    "de": "Kaffee",
+    "vi": "Cà phê",
+    "en": "Coffee"
+   },
+   "items": [
+    {
+     "name": {
+      "de": "Kaffee",
+      "vi": "Cà phê",
+      "en": "Coffee"
+     },
+     "prices": {
+      "klein": 3.9,
+      "groß": 4.9
+     },
+     "allergens": [
+      "2"
+     ]
+    },
+    {
+     "name": {
+      "de": "Espresso",
+      "vi": "Espresso",
+      "en": "Espresso"
+     },
+     "prices": {
+      "klein": 3.9,
+      "groß": 4.9
+     },
+     "allergens": [
+      "2"
+     ]
+    },
+    {
+     "name": {
+      "de": "Latte Macchiato",
+      "vi": "Latte Macchiato",
+      "en": "Latte Macchiato"
+     },
+     "price": 4.9
+    }
+   ]
+  },
+  {
+   "id": "getranke_tee",
+   "name": {
+    "de": "Tee",
+    "vi": "Trà",
+    "en": "Tea"
+   },
+   "items": [
+    {
+     "name": {
+      "de": "Lotus Tee",
+      "vi": "Trà sen",
+      "en": "Lotus tea"
+     },
+     "price": 4.5,
+     "unit": "Kanne"
+    },
+    {
+     "name": {
+      "de": "Grüner Tee",
+      "vi": "Trà xanh",
+      "en": "Green tea"
+     },
+     "price": 4.5,
+     "unit": "Kanne"
+    },
+    {
+     "name": {
+      "de": "Jasmin Tee",
+      "vi": "Trà nhài",
+      "en": "Jasmine tea"
+     },
+     "price": 4.5,
+     "unit": "Kanne"
+    },
+    {
+     "name": {
+      "de": "Schwarzer Tee",
+      "vi": "Trà đen",
+      "en": "Black tea"
+     },
+     "price": 3.5,
+     "unit": "Tasse"
+    },
+    {
+     "name": {
+      "de": "Pfefferminz Tee",
+      "vi": "Trà bạc hà",
+      "en": "Peppermint tea"
+     },
+     "price": 3.5,
+     "unit": "Tasse"
+    },
+    {
+     "name": {
+      "de": "Früchte Tee",
+      "vi": "Trà hoa quả",
+      "en": "Fruit tea"
+     },
+     "price": 3.5,
+     "unit": "Tasse"
+    },
+    {
+     "name": {
+      "de": "Kamillen Tee",
+      "vi": "Trà cúc La Mã",
+      "en": "Chamomile tea"
+     },
+     "price": 3.5,
+     "unit": "Tasse"
+    },
+    {
+     "name": {
+      "de": "Ingwer-Minze Tee",
+      "vi": "Trà gừng bạc hà",
+      "en": "Ginger-mint tea"
+     },
+     "price": 4.5,
+     "unit": "Kanne"
+    },
+    {
+     "name": {
+      "de": "Ingwer-Zitronengras Tee",
+      "vi": "Trà gừng sả",
+      "en": "Ginger-lemongrass tea"
+     },
+     "price": 4.5,
+     "unit": "Kanne"
+    },
+    {
+     "name": {
+      "de": "Ingwer-Limetten Tee",
+      "vi": "Trà gừng chanh",
+      "en": "Ginger-lime tea"
+     },
+     "price": 4.5,
+     "unit": "Kanne"
+    },
+    {
+     "name": {
+      "de": "Ingwer-Orangen Tee",
+      "vi": "Trà gừng cam",
+      "en": "Ginger-orange tea"
+     },
+     "price": 4.5,
+     "unit": "Kanne"
+    },
+    {
+     "name": {
+      "de": "Orangen-Zitronengras Tee",
+      "vi": "Trà cam sả",
+      "en": "Orange-lemongrass tea"
+     },
+     "price": 4.5,
+     "unit": "Kanne"
+    },
+    {
+     "name": {
+      "de": "Ingwer-Limetten-Zitronengras Tee",
+      "vi": "Trà gừng chanh sả",
+      "en": "Ginger-lime-lemongrass tea"
+     },
+     "price": 4.5,
+     "unit": "Kanne"
+    }
+   ]
+  },
+  {
+   "id": "erfrischende_limonade",
+   "name": {
+    "de": "Erfrischende Limonade",
+    "vi": "Nước giải khát tươi mát",
+    "en": "Refreshing Lemonade"
+   },
+   "items": [
+    {
+     "code": "A1",
+     "name": {
+      "de": "Chanh Da",
+      "vi": "Chanh đá",
+      "en": "Chanh Da (lime soda)"
+     },
+     "desc": {
+      "de": "vietnamesische Limetten-Limonade mit Ingwer & Minze",
+      "vi": "nước chanh Việt Nam với gừng & bạc hà",
+      "en": "Vietnamese lime lemonade with ginger & mint"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "A2",
+     "name": {
+      "de": "Erfrischende Orangen Limonade",
+      "vi": "Nước cam giải khát",
+      "en": "Refreshing orange lemonade"
+     },
+     "desc": {
+      "de": "Orangen mit Limetten und Zitronengras",
+      "vi": "Cam với chanh và sả",
+      "en": "Orange with lime and lemongrass"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "A3",
+     "name": {
+      "de": "Thai Eistee",
+      "vi": "Trà đá Thái",
+      "en": "Thai iced tea"
+     },
+     "desc": {
+      "de": "hausgemachter Eistee mit Vanille-Geschmack",
+      "vi": "trà đá nhà làm vị vani",
+      "en": "homemade iced tea with vanilla flavour"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "A4",
+     "name": {
+      "de": "Passion Fruit",
+      "vi": "Chanh dây",
+      "en": "Passion Fruit"
+     },
+     "desc": {
+      "de": "frische Maracuja mit Limetten und Minze",
+      "vi": "chanh dây tươi với chanh và bạc hà",
+      "en": "fresh passion fruit with lime and mint"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "A5",
+     "name": {
+      "de": "Lychee Lime",
+      "vi": "Vải chanh",
+      "en": "Lychee Lime"
+     },
+     "desc": {
+      "de": "Lychee mit frischen Limetten und Minze",
+      "vi": "Vải với chanh tươi và bạc hà",
+      "en": "Lychee with fresh lime and mint"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "A6",
+     "name": {
+      "de": "Himbeer Minze",
+      "vi": "Mâm xôi bạc hà",
+      "en": "Raspberry mint"
+     },
+     "desc": {
+      "de": "mit frischen Limetten und Minze",
+      "vi": "với chanh tươi và bạc hà",
+      "en": "with fresh lime and mint"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "A7",
+     "name": {
+      "de": "Erdbeer Minze",
+      "vi": "Dâu tây bạc hà",
+      "en": "Strawberry mint"
+     },
+     "desc": {
+      "de": "erfrischende Limonade mit Limetten und Erdbeeren",
+      "vi": "nước giải khát với chanh và dâu tây",
+      "en": "refreshing lemonade with lime and strawberry"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "A8",
+     "name": {
+      "de": "Mango Minze",
+      "vi": "Xoài bạc hà",
+      "en": "Mango mint"
+     },
+     "desc": {
+      "de": "erfrischende Limonade mit Limetten und Mango",
+      "vi": "nước giải khát với chanh và xoài",
+      "en": "refreshing lemonade with lime and mango"
+     },
+     "price": 5.9
+    },
+    {
+     "code": "A9",
+     "name": {
+      "de": "Matcha Shake",
+      "vi": "Matcha Shake",
+      "en": "Matcha Shake"
+     },
+     "desc": {
+      "de": "Milchshake mit Grünertee-Geschmack",
+      "vi": "Sữa lắc vị trà xanh",
+      "en": "Milkshake with green tea flavour"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "A10",
+     "name": {
+      "de": "Kokos Kiss",
+      "vi": "Kokos Kiss",
+      "en": "Coconut Kiss"
+     },
+     "desc": {
+      "de": "Ananas, Orangen, Erdbeeren, Kokos und Sahne",
+      "vi": "Dứa, cam, dâu tây, dừa và kem tươi",
+      "en": "Pineapple, orange, strawberry, coconut and cream"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "A11",
+     "name": {
+      "de": "Banane Dream",
+      "vi": "Banane Dream",
+      "en": "Banana Dream"
+     },
+     "desc": {
+      "de": "Banane, Maracujasaft, Erdbeeren und Sahne",
+      "vi": "Chuối, nước chanh dây, dâu tây và kem tươi",
+      "en": "Banana, passion fruit juice, strawberry and cream"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "A12",
+     "name": {
+      "de": "Maracuja-Lassi",
+      "vi": "Lassi chanh dây",
+      "en": "Passion fruit lassi"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "A13",
+     "name": {
+      "de": "Mango-Lassi",
+      "vi": "Lassi xoài",
+      "en": "Mango lassi"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "A14",
+     "name": {
+      "de": "Mango-Kokos-Lassi",
+      "vi": "Lassi xoài - dừa",
+      "en": "Mango-coconut lassi"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "A15",
+     "name": {
+      "de": "Avokado-Lassi",
+      "vi": "Lassi bơ",
+      "en": "Avocado lassi"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "A16",
+     "name": {
+      "de": "Avokado-Kokos-Lassi",
+      "vi": "Lassi bơ - dừa",
+      "en": "Avocado-coconut lassi"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "A17",
+     "name": {
+      "de": "Lychee-Lassi",
+      "vi": "Lassi vải",
+      "en": "Lychee lassi"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "A18",
+     "name": {
+      "de": "Bananen-Lassi",
+      "vi": "Lassi chuối",
+      "en": "Banana lassi"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ]
+    },
+    {
+     "code": "A19",
+     "name": {
+      "de": "Bananen-Kokos-Lassi",
+      "vi": "Lassi chuối - dừa",
+      "en": "Banana-coconut lassi"
+     },
+     "price": 5.9,
+     "allergens": [
+      "7"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "biere",
+   "name": {
+    "de": "Biere",
+    "vi": "Bia",
+    "en": "Beers"
+   },
+   "desc": {
+    "de": "Größen 0,3 l / 0,5 l",
+    "vi": "Dung tích 0,3 l / 0,5 l",
+    "en": "Sizes 0.3 l / 0.5 l"
+   },
+   "items": [
+    {
+     "name": {
+      "de": "Pils",
+      "vi": "Bia Pils",
+      "en": "Pils"
+     },
+     "prices": {
+      "0.3l": 3.5,
+      "0.5l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Hefeweizen",
+      "vi": "Bia lúa mì",
+      "en": "Wheat beer"
+     },
+     "prices": {
+      "0.5l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Hefeweizen, alkoholfrei",
+      "vi": "Bia lúa mì không cồn",
+      "en": "Wheat beer, non-alcoholic"
+     },
+     "prices": {
+      "0.5l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Kristall Weizen",
+      "vi": "Bia lúa mì Kristall",
+      "en": "Crystal wheat beer"
+     },
+     "prices": {
+      "0.5l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Clausthaler alkoholfrei",
+      "vi": "Clausthaler không cồn",
+      "en": "Clausthaler non-alcoholic"
+     },
+     "prices": {
+      "0.5l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Singha Bier (Thailand)",
+      "vi": "Bia Singha (Thái Lan)",
+      "en": "Singha Beer (Thailand)"
+     },
+     "prices": {
+      "0.3l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Tsingtao Bier (China)",
+      "vi": "Bia Tsingtao (Trung Quốc)",
+      "en": "Tsingtao Beer (China)"
+     },
+     "prices": {
+      "0.3l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Radler",
+      "vi": "Radler (bia pha nước chanh)",
+      "en": "Radler (shandy)"
+     },
+     "prices": {
+      "0.5l": 3.9
+     }
+    },
+    {
+     "name": {
+      "de": "Cola Weizen",
+      "vi": "Bia lúa mì pha cola",
+      "en": "Cola wheat beer"
+     },
+     "prices": {
+      "0.5l": 3.9
+     },
+     "allergens": [
+      "2"
+     ]
+    },
+    {
+     "name": {
+      "de": "Russ",
+      "vi": "Russ (bia lúa mì pha nước chanh)",
+      "en": "Russ (wheat beer with lemonade)"
+     },
+     "prices": {
+      "0.5l": 3.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "homemade_alcoholic",
+   "name": {
+    "de": "Homemade Alcoholic (Cocktails)",
+    "vi": "Cocktail tự pha",
+    "en": "Homemade Alcoholic (Cocktails)"
+   },
+   "items": [
+    {
+     "code": "A20",
+     "name": {
+      "de": "Aperol Spritz",
+      "vi": "Aperol Spritz",
+      "en": "Aperol Spritz"
+     },
+     "desc": {
+      "de": "Aperol mit Soda, Orangen, Limetten und Prosecco",
+      "vi": "Aperol với soda, cam, chanh và Prosecco",
+      "en": "Aperol with soda, orange, lime and Prosecco"
+     },
+     "price": 6.9
+    },
+    {
+     "code": "A21",
+     "name": {
+      "de": "Mojito",
+      "vi": "Mojito",
+      "en": "Mojito"
+     },
+     "desc": {
+      "de": "Rum, Limetten, Soda, Minze",
+      "vi": "Rum, chanh, soda, bạc hà",
+      "en": "Rum, lime, soda, mint"
+     },
+     "price": 6.9
+    },
+    {
+     "code": "A22",
+     "name": {
+      "de": "Strawberry Mojito",
+      "vi": "Strawberry Mojito",
+      "en": "Strawberry Mojito"
+     },
+     "desc": {
+      "de": "mit frischen Erdbeeren, Rum, Limetten, Soda und Minze",
+      "vi": "với dâu tây tươi, rum, chanh, soda và bạc hà",
+      "en": "with fresh strawberries, rum, lime, soda and mint"
+     },
+     "price": 6.9
+    },
+    {
+     "code": "A23",
+     "name": {
+      "de": "Lillet Vive",
+      "vi": "Lillet Vive",
+      "en": "Lillet Vive"
+     },
+     "desc": {
+      "de": "Lillet, Tonic Water, Beeren, Holundersirup, frische Limetten und Minze",
+      "vi": "Lillet, nước tonic, quả mọng, siro cơm cháy, chanh tươi và bạc hà",
+      "en": "Lillet, tonic water, berries, elderflower syrup, fresh lime and mint"
+     },
+     "price": 6.9
+    },
+    {
+     "code": "A24",
+     "name": {
+      "de": "Lychee Martini",
+      "vi": "Lychee Martini",
+      "en": "Lychee Martini"
+     },
+     "desc": {
+      "de": "Vodka, Lychee, Limetten, Minze und Prosecco",
+      "vi": "Vodka, vải, chanh, bạc hà và Prosecco",
+      "en": "Vodka, lychee, lime, mint and Prosecco"
+     },
+     "price": 6.9
+    },
+    {
+     "code": "A25",
+     "name": {
+      "de": "Campari Spritz",
+      "vi": "Campari Spritz",
+      "en": "Campari Spritz"
+     },
+     "desc": {
+      "de": "Holunderblüten, Orangen, Limetten, Campari, Prosecco und Minze",
+      "vi": "Hoa cơm cháy, cam, chanh, Campari, Prosecco và bạc hà",
+      "en": "Elderflower, orange, lime, Campari, Prosecco and mint"
+     },
+     "price": 6.9
+    },
+    {
+     "code": "A26",
+     "name": {
+      "de": "Campari Milano",
+      "vi": "Campari Milano",
+      "en": "Campari Milano"
+     },
+     "desc": {
+      "de": "mit Cranberry, Prosecco und Minze",
+      "vi": "với nam việt quất, Prosecco và bạc hà",
+      "en": "with cranberry, Prosecco and mint"
+     },
+     "price": 6.9
+    },
+    {
+     "code": "A27",
+     "name": {
+      "de": "Hugo",
+      "vi": "Hugo",
+      "en": "Hugo"
+     },
+     "desc": {
+      "de": "Prosecco mit Soda, Holundersirup, Limetten und Minze",
+      "vi": "Prosecco với soda, siro cơm cháy, chanh và bạc hà",
+      "en": "Prosecco with soda, elderflower syrup, lime and mint"
+     },
+     "price": 6.9
+    }
+   ]
+  },
+  {
+   "id": "weine_spirituosen",
+   "name": {
+    "de": "Weine & Spirituosen",
+    "vi": "Rượu vang & rượu mạnh",
+    "en": "Wines & Spirits"
+   },
+   "items": [
+    {
+     "code": "RO1",
+     "name": {
+      "de": "Rosé halbtrocken",
+      "vi": "Rosé nửa khô",
+      "en": "Rosé semi-dry"
+     },
+     "prices": {
+      "0.2l": 4.9,
+      "0.7l": 16.9
+     }
+    },
+    {
+     "code": "RO2",
+     "name": {
+      "de": "Rosé trocken",
+      "vi": "Rosé khô",
+      "en": "Rosé dry"
+     },
+     "prices": {
+      "0.2l": 4.9,
+      "0.7l": 16.9
+     }
+    },
+    {
+     "code": "R1",
+     "name": {
+      "de": "Trollinger (trocken)",
+      "vi": "Trollinger (khô)",
+      "en": "Trollinger (dry)"
+     },
+     "prices": {
+      "0.2l": 4.9,
+      "0.7l": 16.9
+     }
+    },
+    {
+     "code": "R2",
+     "name": {
+      "de": "Cabernet Sauvignon (trocken)",
+      "vi": "Cabernet Sauvignon (khô)",
+      "en": "Cabernet Sauvignon (dry)"
+     },
+     "prices": {
+      "0.2l": 4.9,
+      "0.7l": 16.9
+     }
+    },
+    {
+     "code": "R3",
+     "name": {
+      "de": "Merlot (halbtrocken)",
+      "vi": "Merlot (nửa khô)",
+      "en": "Merlot (semi-dry)"
+     },
+     "prices": {
+      "0.2l": 4.9,
+      "0.7l": 16.9
+     }
+    },
+    {
+     "code": "R4",
+     "name": {
+      "de": "Dornfelder (lieblich)",
+      "vi": "Dornfelder (ngọt dịu)",
+      "en": "Dornfelder (sweet)"
+     },
+     "prices": {
+      "0.2l": 4.9,
+      "0.7l": 16.9
+     }
+    },
+    {
+     "code": "R5",
+     "name": {
+      "de": "Rot Weinschorle",
+      "vi": "Vang đỏ pha soda",
+      "en": "Red wine spritzer"
+     },
+     "prices": {
+      "0.2l": 4.5
+     }
+    },
+    {
+     "code": "W1",
+     "name": {
+      "de": "Pinot Grigio (trocken)",
+      "vi": "Pinot Grigio (khô)",
+      "en": "Pinot Grigio (dry)"
+     },
+     "prices": {
+      "0.2l": 4.9,
+      "0.7l": 16.9
+     }
+    },
+    {
+     "code": "W2",
+     "name": {
+      "de": "Chardonnay (trocken)",
+      "vi": "Chardonnay (khô)",
+      "en": "Chardonnay (dry)"
+     },
+     "prices": {
+      "0.2l": 4.9,
+      "0.7l": 16.9
+     }
+    },
+    {
+     "code": "W3",
+     "name": {
+      "de": "Heilbronner-Riesling (halbtrocken)",
+      "vi": "Heilbronner Riesling (nửa khô)",
+      "en": "Heilbronner Riesling (semi-dry)"
+     },
+     "prices": {
+      "0.2l": 4.9,
+      "0.7l": 16.9
+     }
+    },
+    {
+     "code": "W4",
+     "name": {
+      "de": "Kerner-Kabinett (lieblich)",
+      "vi": "Kerner-Kabinett (ngọt dịu)",
+      "en": "Kerner-Kabinett (sweet)"
+     },
+     "prices": {
+      "0.2l": 4.9,
+      "0.7l": 16.9
+     }
+    },
+    {
+     "code": "W5",
+     "name": {
+      "de": "Weiß Weinschorle",
+      "vi": "Vang trắng pha soda",
+      "en": "White wine spritzer"
+     },
+     "prices": {
+      "0.2l": 4.5
+     }
+    },
+    {
+     "name": {
+      "de": "Choya Sake",
+      "vi": "Choya Sake",
+      "en": "Choya Sake"
+     },
+     "desc": {
+      "de": "japanischer Reiswein, warm serviert, 150 cl",
+      "vi": "rượu gạo Nhật, dùng nóng, 150 cl",
+      "en": "Japanese rice wine, served warm, 150 cl"
+     },
+     "prices": {
+      "0.2l": 4.9
+     }
+    },
+    {
+     "name": {
+      "de": "Pflaumenwein",
+      "vi": "Rượu mận",
+      "en": "Plum wine"
+     },
+     "prices": {
+      "0.2l": 4.9
+     }
+    },
+    {
+     "name": {
+      "de": "Lycheewein",
+      "vi": "Rượu vải",
+      "en": "Lychee wine"
+     },
+     "prices": {
+      "0.2l": 4.9
+     }
+    },
+    {
+     "name": {
+      "de": "Reisschnaps",
+      "vi": "Rượu gạo",
+      "en": "Rice liquor"
+     },
+     "desc": {
+      "de": "Kao-Liang-Chiew 62%",
+      "vi": "Kao-Liang-Chiew 62%",
+      "en": "Kao-Liang-Chiew 62%"
+     },
+     "prices": {
+      "0.02l": 3.9
+     }
+    },
+    {
+     "name": {
+      "de": "Obstler",
+      "vi": "Rượu hoa quả",
+      "en": "Fruit schnapps"
+     },
+     "prices": {
+      "0.02l": 3.9
+     }
+    }
+   ]
+  }
+ ]
+}

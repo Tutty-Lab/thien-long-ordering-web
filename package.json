@@ -13,18 +13,27 @@
     "test": "tsx --test tests/*.test.ts",
     "db:up": "docker compose up -d mysql",
     "db:down": "docker compose down",
-    "db:migrate": "tsx --env-file=.env.development.local scripts/migrate.ts"
+    "db:migrate": "tsx --env-file=.env.development.local scripts/migrate.ts",
+    "build:worker": "tsc -p worker/tsconfig.json && wrangler deploy --dry-run",
+    "test:worker": "npm run build:worker -- --outdir output/worker && tsx scripts/check-buildout.ts --worker",
+    "deploy:worker": "wrangler deploy"
   },
   "dependencies": {
+    "@cf-wasm/photon": "^0.4.2",
+    "image-size": "^2.4.0",
     "mysql2": "^3.26.0",
     "pg": "^8.23.1",
     "sharp": "^0.35.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
+    "miniflare": "^5.20261216.0",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.176.0"
   }
 }
