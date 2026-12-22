@@ -2,8 +2,8 @@
 // Build the Cloudflare Worker seed from the real Thien Long menu (db/seed/menu-i18n.json).
 //
 // The Worker (Durable Object + SQLite) seeds its menu from these files via worker/storage.ts:
-//   db/005_catalog.json  -> flat array of menu_items, incl. embedded i18n
-//   db/006_options.json  -> { groups, options, links } for size/variant option groups
+//   db/seed/catalog.json  -> flat array of menu_items, incl. embedded i18n
+//   db/seed/options.json  -> { groups, options, links } for size/variant option groups
 //
 // IDs, pricing and the surcharge model are IDENTICAL to scripts/import-menu.mjs (the MySQL
 // importer), so both backends serve the same ids and prices.
@@ -15,7 +15,7 @@
 //
 // i18n shape on each item: {name:{de,en,vi}, description?:{de,en,vi}} (stored as JSON text in SQLite).
 //
-// Usage: node scripts/build-catalog.mjs          # writes db/005_catalog.json + db/006_options.json
+// Usage: node scripts/build-catalog.mjs          # writes db/seed/catalog.json + db/seed/options.json
 //        node scripts/build-catalog.mjs --check   # print the plan only, write nothing
 
 import {readFileSync, writeFileSync} from 'node:fs';
@@ -25,8 +25,8 @@ import {dirname, join} from 'node:path';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CHECK = process.argv.includes('--check');
 const SRC = join(__dirname, '..', 'db', 'seed', 'menu-i18n.json');
-const CATALOG_OUT = join(__dirname, '..', 'db', '005_catalog.json');
-const OPTIONS_OUT = join(__dirname, '..', 'db', '006_options.json');
+const CATALOG_OUT = join(__dirname, '..', 'db', 'seed', 'catalog.json');
+const OPTIONS_OUT = join(__dirname, '..', 'db', 'seed', 'options.json');
 const PLACEHOLDER = '/restaurant/logo_thien_long-removebg-preview-1.png';
 
 // Representative photo per category, served from the frontend's public/restaurant folder.

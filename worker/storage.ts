@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Buffer } from 'node:buffer';
-import catalog from '../db/005_catalog.json';
-import optionData from '../db/006_options.json';
+import catalog from '../db/seed/catalog.json';
+import optionData from '../db/seed/options.json';
 import schema from './schema.sql';
 
 // Seed/refresh the full menu from the generated catalog: items (with i18n), categories and
@@ -145,7 +145,7 @@ export async function insertOnce(parts: TemplateStringsArray, ...values: unknown
 export async function recordHit(key: string) {
   const db = current().sql;
   const now = Math.floor(Date.now()/1000);
-  db.exec('DELETE FROM rate_limits WHERE expires_at < ?', now);
-  const row = db.exec('INSERT INTO rate_limits(key,hits,expires_at) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1 RETURNING hits', key, now+300).one();
-  return Number(row.hits);
+  db.exec('DELETE FROM rate_limits WHERE expires_at <= ?', now);
+  const row = db.exec('INSERT INTO rate_limits(key,hits,expires_at) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1 RETURNING hits,expires_at', key, now+300).one();
+  return {hits:Number(row.hits),retryAfter:Math.max(1,Number(row.expires_at)-now)};
 }

@@ -12,3 +12,6 @@ output/
 /.vercel/
 /.wrangler/
 .dev.vars*
+
+# agent task evidence (kept on disk, not versioned)
+evidence/
