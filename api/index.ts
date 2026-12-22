@@ -60,7 +60,22 @@ export function createHandler(options:{allowedOrigins?:string[];worker?:{SESSION
   if(action==='session'&&req.method==='GET')return res.status(200).json({authenticated});
   if(action.startsWith('admin-')&&!authenticated)return res.status(401).json({error:'Authentication required'});
   if(!options.worker&&!process.env.DATABASE_URL)return res.status(503).json({error:'Database unavailable'});
-  const limit=async(bucket:string,max:number)=>{const key=createHash('sha256').update(bucket+':'+String(req.headers['x-real-ip']||'unknown')).digest('hex');return (await recordHit(key))<=max};
+  // Fixed five-minute windows. Keep admin reads and writes separate from customer traffic.
+  const limit=async(bucket:string,max:number)=>{
+   const key=createHash('sha256').update(bucket+':'+String(req.headers['x-real-ip']||'unknown')).digest('hex');
+   const {hits,retryAfter}=await recordHit(key);
+   res.setHeader('RateLimit-Limit',String(max));
+   res.setHeader('RateLimit-Remaining',String(Math.max(0,max-hits)));
+   res.setHeader('RateLimit-Reset',String(retryAfter));
+   if(hits<=max)return true;
+   res.setHeader('Retry-After',String(retryAfter));
+   return false;
+  };
+  if(action.startsWith('admin-')&&action!=='admin-password'){
+   const write=['POST','PUT','PATCH','DELETE'].includes(req.method??'');
+   if(write&&!await limit('admin-write',180))return res.status(429).json({error:'Too many changes'});
+   if(!write&&action==='admin-report'&&!await limit('admin-report',30))return res.status(429).json({error:'Too many reports'});
+  }
   if(req.method==='POST'&&['reservations','contact'].includes(action)&&!await limit(action,10))return res.status(429).json({error:'Too many requests'});
   if(await feature(req,res))return;
   if(action==='login'&&req.method==='POST'){

@@ -28,7 +28,7 @@ if (worker) {
   try {
     const origin = (await locked.ready).origin;
     const endpoint = origin+'/api/index?action=';
-    assert.equal((await (await fetch(endpoint+'menu')).json()).length,261);
+    assert.equal((await (await fetch(endpoint+'menu')).json()).length,348);
     assert.equal((await (await fetch(endpoint+'restaurant')).json()).acceptingNow,false);
     assert.equal((await fetch(endpoint+'orders',{method:'POST'})).status,503);
     assert.equal((await fetch(endpoint+'login',{method:'POST'})).status,503);
@@ -44,6 +44,7 @@ if (worker) {
   root = 'http://127.0.0.1:' + addr.port + '/api/index?action=';
 }
 let cookie = '';
+let writesLeft=180;
 async function call(action: string, method = 'GET', body?: unknown, expected = 200) {
   const r = await fetch(root + action, {
     method,
@@ -56,6 +57,17 @@ async function call(action: string, method = 'GET', body?: unknown, expected = 2
     expected,
     method + ' ' + action + ' got ' + r.status + ' ' + (data?.error || '') + ' ' + (data?.field || ''),
   );
+  if (expected === 429) {
+    const wait=Number(r.headers.get('retry-after'));
+    assert.ok(wait>0&&wait<=300);
+    assert.equal(r.headers.get('ratelimit-remaining'),'0');
+    assert.equal(r.headers.get('ratelimit-reset'),String(wait));
+  }
+  if(action.startsWith('admin-')&&action!=='admin-password'&&method!=='GET'&&expected!==401){
+    assert.equal(r.headers.get('ratelimit-limit'),'180');
+    writesLeft=Math.max(0,writesLeft-1);
+    assert.equal(r.headers.get('ratelimit-remaining'),String(writesLeft));
+  }
   if (action === 'admin-password' && r.ok) assert.match(r.headers.get('set-cookie')??'', /tl_admin=;.*Max-Age=0/);
   if (action === 'login' && r.ok) cookie = r.headers.get('set-cookie')!.split(';')[0];
   return data;
@@ -78,8 +90,8 @@ try {
     await call(action, 'GET', undefined, 401);
   await call('login', 'POST', { username: 'admin', password: process.env.ADMIN_PASSWORD });
   if (worker) {
-    assert.equal((await call('menu')).length,261);
-    const order = {key: randomUUID(),name:'Test',phone:'0123456789',items:[{id:'1',quantity:1}]};
+    assert.equal((await call('menu')).length,348);
+    const order = {key: randomUUID(),name:'Test',phone:'0123456789',items:[{id:'vorspeisen-001',quantity:1}]};
     const settings = await call('admin-settings');
     assert.equal(settings.accepting,false);
     assert.equal((await call('restaurant')).acceptingNow,false);
@@ -87,7 +99,7 @@ try {
     await call('admin-settings','PUT',{...settings,accepting:true});
     assert.equal((await call('restaurant')).acceptingNow,true);
     const result = await call('orders','POST',order,201);
-    assert.equal(result.total,11.5);
+    assert.equal(result.total,4.9);
     assert.equal((await call('orders','POST',order)).id,result.id);
     await call('orders','POST',{key:randomUUID(),mode:'table',tableNumber:'3',items:order.items},201);
     await call('admin-page&slug=home','PUT',{status:'invalid'},400);
@@ -157,6 +169,8 @@ try {
   assert.equal((await call('posts&slug=test-post')).title.de, 'News');
   await deleteAsset();
   await call(article, 'DELETE');
+  const visibleNotices=async()=> (await call('announcements')).map((item:{id:string})=>item.id).sort();
+  const baseline=await visibleNotices();
   const ann = await call(
     'admin-announcements',
     'POST',
@@ -164,12 +178,12 @@ try {
     201,
   );
   const notice = 'admin-announcements&id=' + ann.id;
-  assert.equal((await call('announcements')).length, 0);
+  assert.deepEqual(await visibleNotices(),baseline);
   await call(notice, 'PATCH', { starts_at: null });
-  assert.equal((await call('announcements'))[0].id, ann.id);
+  assert.deepEqual(await visibleNotices(),[...baseline,ann.id].sort());
   await deleteAsset();
   await call(notice, 'PATCH', { ends_at: '2020-01-01T00:00:00Z' });
-  assert.equal((await call('announcements')).length, 0);
+  assert.deepEqual(await visibleNotices(),baseline);
   await call(notice, 'DELETE');
   await deleteAsset(200);
   const today = dayOf(new Date()),
@@ -227,6 +241,15 @@ try {
   assert.deepEqual(await call('admin-counts'), { reservations: 0, forms: 0 });
   for (let i = 0; i < 8; i++) await call('contact', 'POST', {}, 400);
   await call('contact', 'POST', contact, 429);
+  // The first report above used one request. Throttling reports must not block other admin tasks.
+  for(let i=1;i<30;i++)await call('admin-report&from='+today+'&to='+next+'&granularity=week');
+  await call('admin-report&from='+today+'&to='+next+'&granularity=week','GET',undefined,429);
+  await call('admin-counts');
+  // Incomplete writes consume capacity but must not modify orders.
+  const capacity=writesLeft;
+  for(let i=0;i<capacity;i++)await call('admin-orders','PATCH',{},400);
+  await call('admin-menu','POST',{},429);
+  await call('admin-orders');
   const oldPassword=process.env.ADMIN_PASSWORD;
   const newPassword=randomUUID().slice(0,6);
   const change = (currentPassword:string,next:string,status:number) =>
@@ -254,7 +277,7 @@ try {
   console.log(
     JSON.stringify({
       engine: db.protocol,
-      task_id: ['TL-F19', 'TL-F20', 'TL-F21', 'TL-F22', 'TL-F23', 'TL-F24', 'TL-F26','TL-ADMIN-PASSWORD'],
+      task_id: ['TL-F19', 'TL-F20', 'TL-F21', 'TL-F22', 'TL-F23', 'TL-F24', 'TL-F26','TL-ADMIN-PASSWORD','TL-ADMIN-WORKSPACE'],
       pass: true,
     }),
   );
