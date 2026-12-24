@@ -1,5 +1,7 @@
 # thienlong_backend
 
+> **Lưu ý:** phần MySQL/Hostinger trong tài liệu này đã cũ. API hiện chạy trên Cloudflare Worker với SQLite trong Durable Object; cách kiểm tra và phát hành: `worker/README.md`.
+
 API Node.js/TypeScript, MySQL 8.4, Zod và Sharp. Process chỉ phục vụ HTTP API, không có Vite/React và không phục vụ frontend.
 
 Yêu cầu Node >=22, npm; Docker chỉ cần khi chạy MySQL local. Repo có package.json/lockfile, tests, migrations và Git riêng. Lịch sử Git/origin cũ được giữ; chưa tạo repo GitHub mới hay push.

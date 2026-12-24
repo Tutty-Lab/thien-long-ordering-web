@@ -12,30 +12,22 @@ assert.equal(db.pathname, '/tl_fulfillment_test');
 process.env.SESSION_SECRET = randomUUID();
 process.env.ADMIN_PASSWORD = randomUUID();
 const server = createApiServer({ production: false, origins: [] });
-let simulator: import('miniflare').Miniflare | undefined;
+let simulator: { dispose: () => Promise<void> } | undefined;
 let root: string;
 if (worker) {
-  const { Miniflare, convertV4MiniflareOptions } = await import('miniflare');
-  const { readdirSync } = await import('node:fs');
-  const config = (bindings:Record<string,string>) => convertV4MiniflareOptions({
-    host:'127.0.0.1', port:0, bindings,
-    modules:[{type:'ESModule',path:'output/worker/worker.js'},
-      ...readdirSync('output/worker').filter(x=>x.endsWith('.wasm')).map(x=>({type:'CompiledWasm' as const,path:'output/worker/'+x}))],
-    compatibilityDate:'2026-06-01',compatibilityFlags:['nodejs_compat'],
-    durableObjects:{RESTAURANT:{className:'Restaurant',useSQLite:true}},
-  });
-  const locked = new Miniflare(config({}));
+  const { startWorker } = await import('./worker-harness.js');
+  const locked = await startWorker({});
   try {
-    const origin = (await locked.ready).origin;
-    const endpoint = origin+'/api/index?action=';
+    const endpoint = locked.root;
     assert.equal((await (await fetch(endpoint+'menu')).json()).length,348);
     assert.equal((await (await fetch(endpoint+'restaurant')).json()).acceptingNow,false);
     assert.equal((await fetch(endpoint+'orders',{method:'POST'})).status,503);
     assert.equal((await fetch(endpoint+'login',{method:'POST'})).status,503);
     assert.equal((await fetch(endpoint+'login',{method:'POST',headers:{Origin:'https://example.org'}})).status,403);
   } finally { await locked.dispose(); }
-  simulator = new Miniflare(config({SESSION_SECRET:process.env.SESSION_SECRET,ADMIN_PASSWORD:process.env.ADMIN_PASSWORD}));
-  root = (await simulator.ready).origin + '/api/index?action=';
+  const running = await startWorker({SESSION_SECRET:process.env.SESSION_SECRET,ADMIN_PASSWORD:process.env.ADMIN_PASSWORD});
+  simulator = running;
+  root = running.root;
 } else {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -59,7 +51,8 @@ async function call(action: string, method = 'GET', body?: unknown, expected = 2
   );
   if (expected === 429) {
     const wait=Number(r.headers.get('retry-after'));
-    assert.ok(wait>0&&wait<=300);
+    // Windows are per policy: 5 minutes by default, 10 for public forms, 15 for password attempts.
+    assert.ok(wait>0&&wait<=900);
     assert.equal(r.headers.get('ratelimit-remaining'),'0');
     assert.equal(r.headers.get('ratelimit-reset'),String(wait));
   }
@@ -96,7 +89,8 @@ try {
     assert.equal(settings.accepting,false);
     assert.equal((await call('restaurant')).acceptingNow,false);
     await call('orders','POST',order,409);
-    await call('admin-settings','PUT',{...settings,accepting:true});
+    assert.equal(settings.holidays.length,2,'the announced closing days are in the settings');
+    await call('admin-settings','PUT',{...settings,accepting:true,holidays:[]});
     assert.equal((await call('restaurant')).acceptingNow,true);
     const result = await call('orders','POST',order,201);
     assert.equal(result.total,4.9);

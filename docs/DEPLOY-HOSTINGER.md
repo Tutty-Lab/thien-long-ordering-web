@@ -1,5 +1,7 @@
 # Triển khai lên Hostinger (VPS, Node + MySQL)
 
+> **Lưu ý:** phần MySQL/Hostinger trong tài liệu này đã cũ. API hiện chạy trên Cloudflare Worker với SQLite trong Durable Object; cách kiểm tra và phát hành: `../worker/README.md`.
+
 Kiến trúc: một tiến trình Node phục vụ cả API (`/api/index`) và SPA đã build. Tham chiếu `docs/decisions/ADR-003-deployment-hostinger.md`.
 
 ## Build

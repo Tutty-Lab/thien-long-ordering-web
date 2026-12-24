@@ -7,15 +7,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "tsx watch server/main.ts",
-    "build": "tsc --noEmit -p tsconfig.server.json && tsc -p tsconfig.build.json",
-    "start": "node dist/server/main.js --production",
+    "build": "tsc --noEmit -p tsconfig.server.json",
     "test": "tsx --test tests/*.test.ts",
-    "db:up": "docker compose up -d mysql",
-    "db:down": "docker compose down",
-    "db:migrate": "tsx --env-file=.env.development.local scripts/migrate.ts",
     "build:worker": "tsc -p worker/tsconfig.json && wrangler deploy --dry-run",
-    "test:worker": "npm run build:worker -- --outdir output/worker && tsx scripts/check-buildout.ts --worker",
+    "test:worker": "npm run build:worker -- --outdir output/worker && tsx scripts/check-buildout.ts --worker && tsx scripts/check-tenants.ts && tsx scripts/check-ordering.ts",
     "deploy:worker": "wrangler deploy"
   },
   "dependencies": {

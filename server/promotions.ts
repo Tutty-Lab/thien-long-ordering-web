@@ -88,14 +88,37 @@ function discountFor(promo:Promotion,subtotalCents:number):number{
  return Math.min(raw,Math.max(subtotalCents-1,0));
 }
 
-/** True when an auto-applied cart promo is eligible for this cart/time (ignores customer identity). */
-export function isEligible(promo:Promotion,ctx:ApplyContext):boolean{
- if(!promo.active||promo.display==='coupon_only')return false;
+/** True when a cart promo applies to this cart/time (ignores customer identity and how it is redeemed). */
+function applies(promo:Promotion,ctx:ApplyContext):boolean{
+ if(!promo.active)return false;
  if(promo.type!=='cart_percent'&&promo.type!=='cart_amount')return false;
  if(promo.orderMode!=='any'&&promo.orderMode!==ctx.orderMode)return false;
  if(ctx.subtotalCents<promo.min_order_cents)return false;
  if(!isWithinWindow(promo,ctx))return false;
  return discountFor(promo,ctx.subtotalCents)>0;
+}
+
+/** True when an auto-applied cart promo is eligible for this cart/time (ignores customer identity). */
+export function isEligible(promo:Promotion,ctx:ApplyContext):boolean{
+ return promo.display!=='coupon_only'&&applies(promo,ctx);
+}
+
+/**
+ * The best promotion behind a coupon code. `minimum` names the order value still missing, so the guest
+ * learns what to do; every other failure is just "not valid" and does not reveal whether a code exists.
+ */
+export function redeemCoupon(promos:Promotion[],code:string,ctx:ApplyContext):{promo:Promotion;discountCents:number}|{error:'invalid'}|{error:'minimum';minOrderCents:number}{
+ const wanted=code.trim().toUpperCase();
+ const matching=wanted?promos.filter(p=>p.coupon.trim().toUpperCase()===wanted):[];
+ let best:{promo:Promotion;discountCents:number}|null=null;
+ for(const promo of matching){
+  if(!applies(promo,ctx))continue;
+  const discountCents=discountFor(promo,ctx.subtotalCents);
+  if(!best||discountCents>best.discountCents)best={promo,discountCents};
+ }
+ if(best)return best;
+ const short=matching.find(p=>applies(p,{...ctx,subtotalCents:Math.max(ctx.subtotalCents,p.min_order_cents)}));
+ return short?{error:'minimum',minOrderCents:short.min_order_cents}:{error:'invalid'};
 }
 
 /**

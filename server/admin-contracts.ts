@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {rowId} from './contracts.js';
 const categoryName=z.string().trim().min(1).max(80).refine(x=>!['Ưu đãi','Tất cả'].includes(x),'Reserved category name');
 export const categoryInput=z.object({name:categoryName});
 const categoryTime=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/,'Time must be HH:MM');
@@ -13,24 +14,48 @@ export const categoryUpdateInput=z.object({
   .refine(x=>!x.scheduleEnabled||x.fromTime<x.toTime,'End time must be after start time');
 const langText=z.object({de:z.string().max(1000).optional(),en:z.string().max(1000).optional(),vi:z.string().max(1000).optional()});
 const menuI18n=z.object({name:langText.optional(),description:langText.optional()});
-export const menuInput=z.object({id:z.string().min(1).max(60),name:z.string().trim().min(2).max(160),category:categoryName,description:z.string().max(1000),image:z.union([z.literal(''),z.string().regex(/^\/api\/index\?action=media&id=[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/),z.string().regex(/^\/restaurant\/[\w.-]+\.(?:png|webp|jpg)$/),z.string().max(175000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/),z.url().refine(x=>new URL(x).protocol==='https:','HTTPS required')]),price_cents:z.number().int().min(1).max(1000000),sale_cents:z.number().int().min(1).nullable(),available:z.boolean(),optionGroupIds:z.array(z.string().min(1).max(60)).max(20).default([]),i18n:menuI18n.nullable().default(null)}).refine(x=>x.sale_cents===null||x.sale_cents<=x.price_cents,'Discount exceeds price');
+export const menuInput=z.object({id:rowId,name:z.string().trim().min(2).max(160),category:categoryName,description:z.string().max(1000),image:z.union([z.literal(''),z.string().regex(/^\/api\/index\?action=media&id=[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/),z.string().regex(/^\/restaurant\/(?:[\w-]+\/)*[\w.-]+\.(?:png|webp|jpg)$/),z.string().max(175000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/),z.url({protocol:/^https$/})]),price_cents:z.number().int().min(1).max(1000000),sale_cents:z.number().int().min(1).nullable(),available:z.boolean(),hidden:z.boolean().optional(),spice:z.number().int().min(0).max(3).default(0),optionGroupIds:z.array(rowId).max(20).default([]),i18n:menuI18n.nullable().default(null)}).refine(x=>x.sale_cents===null||x.sale_cents<=x.price_cents,'Discount exceeds price');
 export const optionGroupInput=z.object({
- id:z.string().min(1).max(60),
+ id:rowId,
  name:z.string().trim().min(1).max(120),
  minSelect:z.number().int().min(0).max(20),
  maxSelect:z.number().int().min(0).max(20),
- options:z.array(z.object({id:z.string().min(1).max(60),name:z.string().trim().min(1).max(120),price_cents:z.number().int().min(0).max(100000)})).min(1).max(30),
+ options:z.array(z.object({id:rowId,name:z.string().trim().min(1).max(120),price_cents:z.number().int().min(0).max(100000)})).min(1).max(30),
 }).refine(x=>x.maxSelect===0||x.maxSelect>=x.minSelect,'maxSelect below minSelect')
   .refine(x=>x.minSelect<=x.options.length,'minSelect exceeds option count');
 const acceptWindow=z.tuple([categoryTime,categoryTime]).refine(([a,b])=>a<b,'End after start');
 const acceptSchedule=z.array(z.array(acceptWindow).max(4)).length(7).nullable();
-export const restaurantInput=z.object({name:z.string().trim().min(2).max(120),address:z.string().trim().min(3).max(300),phone:z.string().max(40),preparation_minutes:z.number().int().min(5).max(180),accepting:z.boolean().default(true),acceptSchedule:acceptSchedule.default(null)});
+const holiday=z.object({from:z.iso.date(),to:z.iso.date(),note:z.string().trim().max(120).default('')}).refine(x=>x.from<=x.to,'End before start');
+// Fields added later are optional: a page that does not know them must not reset them.
+export const restaurantInput=z.object({name:z.string().trim().min(2).max(120),address:z.string().trim().min(3).max(300),phone:z.string().max(40),preparation_minutes:z.number().int().min(5).max(180),acceptSchedule:acceptSchedule.default(null),
+ accepting:z.boolean().optional(),
+ holidays:z.array(holiday).max(40).optional(),
+ orderAhead:z.number().int().min(0).max(14).optional(),
+ autoAccept:z.boolean().optional(),
+ logo:z.union([z.literal(''),z.string().regex(/^\/api\/index\?action=media&id=[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/)]).optional(),
+ accent:z.string().regex(/^(#[\da-f]{6})?$/i).optional(),
+ tableOrders:z.boolean().optional(),
+ language:z.enum(['de','vi','en']).optional(),
+});
+export const settingsPatch=z.union([
+ z.object({accepting:z.boolean()}).strict(),
+ z.object({tableOrders:z.boolean()}).strict(),
+ z.object({pause:z.union([z.literal('resume'),z.literal('today'),z.number().int().min(5).max(1440)]),message:z.string().trim().max(200).default('')}).strict(),
+]);
 
-export const availabilityInput=z.object({id:z.string().min(1).max(60),available:z.boolean()}).strict();
+// The menu as the owner arranged it: all categories, or all dishes of one category.
+export const menuOrderInput=z.union([
+ z.object({categories:z.array(categoryName).min(1).max(300)}).strict(),
+ z.object({category:categoryName,items:z.array(rowId).min(1).max(1000)}).strict(),
+]);
+export type MenuOrder=z.infer<typeof menuOrderInput>;
+
+// `until` is the first day (YYYY-MM-DD, Berlin) the dish or option is back; without it, until switched on again.
+export const availabilityInput=z.object({id:rowId,available:z.boolean(),until:z.iso.date().nullable().optional(),kind:z.enum(['item','option']).default('item')}).strict();
 
 const timeString=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/,'Time must be HH:MM');
 export const promotionInput=z.object({
- id:z.string().min(1).max(60),
+ id:rowId,
  name:z.string().trim().min(2).max(60),
  description:z.string().max(200).default(''),
  type:z.enum(['cart_percent','item_percent','cart_amount','free_delivery','bogo','free_item']),

@@ -3,6 +3,8 @@ import {createReadStream} from 'node:fs';
 import {stat} from 'node:fs/promises';
 import {join, normalize, extname, sep} from 'node:path';
 import {createHandler} from '../api/index.js';
+import {errorBody} from './errors.js';
+import {logRequest} from './logger.js';
 
 const MIME:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2','.webmanifest':'application/manifest+json','.txt':'text/plain; charset=utf-8'};
 
@@ -30,6 +32,7 @@ export type HttpOptions={production:boolean;origins:string[];staticDir?:string;r
 export function createApiServer(options:HttpOptions){
  const handler=createHandler({allowedOrigins:options.origins});
  return createServer(async(req:IncomingMessage,res:ServerResponse)=>{
+  const startedAt=Date.now();
   const origin=req.headers.origin;
   if(origin&&!options.origins.includes(origin)){res.writeHead(403);res.end('Origin rejected');return;}
   if(origin){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Credentials','true');res.setHeader('Vary','Origin');}
@@ -39,14 +42,14 @@ export function createApiServer(options:HttpOptions){
   if(url.pathname==='/health/ready'){try{await options.ready?.();res.writeHead(200,{'Content-Type':'application/json'});res.end('{"status":"ready"}');}catch{res.writeHead(503,{'Content-Type':'application/json'});res.end('{"status":"unavailable"}');}return;}
   if(url.pathname!=='/api/index'){
    if(options.staticDir&&(req.method==='GET'||req.method==='HEAD')&&await serveStatic(options.staticDir,url.pathname,res))return;
-   res.writeHead(404,{'Content-Type':'application/json'});res.end('{"error":"Not found"}');return;
+   res.writeHead(404,{'Content-Type':'application/json'});res.end(JSON.stringify(errorBody('/request/not-found','Not found')));return;
   }
   const response=Object.assign(res,{status(code:number){res.statusCode=code;return response;},json(value:unknown){res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(value));return response;}});
   try{
    let size=0;const chunks:Buffer[]=[];
-   for await(const chunk of req){const bytes=Buffer.from(chunk);size+=bytes.length;if(size>(['admin-menu','admin-media','admin-posts','admin-page'].includes(url.searchParams.get('action')||'')?262144:65536)){response.status(413).json({error:'Request too large'});return;}chunks.push(bytes);}
+   for await(const chunk of req){const bytes=Buffer.from(chunk);size+=bytes.length;if(size>(['admin-menu','admin-media','admin-posts','admin-page'].includes(url.searchParams.get('action')||'')?262144:65536)){response.status(413).json(errorBody('/request/payload-too-large','Request too large'));return;}chunks.push(bytes);}
    let body:Record<string,unknown>={};const raw=Buffer.concat(chunks).toString();
-   if(raw){try{body=JSON.parse(raw);}catch{response.status(400).json({error:'Invalid JSON'});return;}}
+   if(raw){try{body=JSON.parse(raw);}catch{response.status(400).json(errorBody('/request/invalid-json','Invalid JSON'));return;}}
    const cookies=Object.fromEntries((req.headers.cookie||'').split(';').filter(Boolean).map(x=>{const at=x.indexOf('=');return [x.slice(0,at).trim(),x.slice(at+1)];}));
    if(!options.production){
     const setHeader=response.setHeader.bind(response);
@@ -55,6 +58,7 @@ export function createApiServer(options:HttpOptions){
    const peer=req.socket.remoteAddress||'unknown';
    if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(peer)||!req.headers['x-real-ip'])req.headers['x-real-ip']=peer;
    await handler(Object.assign(req,{query:Object.fromEntries(url.searchParams),cookies,body}),response);
-  }catch{if(!res.headersSent)response.status(500).json({error:'Server error'});else res.end();}
+   logRequest({requestId:String(response.getHeader('X-Request-ID')||''),method:req.method||'',action:url.searchParams.get('action')||'',status:res.statusCode,durationMs:Date.now()-startedAt,ip:String(req.headers['x-real-ip']||'')});
+  }catch{if(!res.headersSent)response.status(500).json(errorBody('/service/error','Server error'));else res.end();}
  });
 }
