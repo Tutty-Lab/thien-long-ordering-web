@@ -229,10 +229,22 @@ try {
   assert.equal(result.orderCount, 2);
   assert.equal(result.reservations.confirmed, 1);
   assert.equal(result.forms.new, 1);
+  // Who books is a customer too. A guest is not forgotten while the table waits.
+  const booker = async () => (await call('admin-customers')).find((x: { phone: string }) => x.phone === booking.phone);
+  assert.deepEqual([(await booker()).name, (await booker()).bookings], ['Demo', 1]);
+  await call('admin-customers', 'DELETE', { phone: booking.phone }, 409);
   await call('admin-reservations&id=' + id, 'PATCH', { status: 'cancelled' });
+  assert.equal((await booker()).bookings, 0);
   assert.equal((await call(avail)).slots.length, 2);
   await call('admin-forms', 'PATCH', { id: (await call('admin-forms&status=new'))[0].id, status: 'read' });
   assert.deepEqual(await call('admin-counts'), { reservations: 0, forms: 0 });
+  for (const { id } of await call('admin-orders')) await call('admin-orders', 'PATCH', { id, status: 'DONE' });
+  await call('admin-customers', 'DELETE', { phone: '+49 123456789' });
+  assert.deepEqual([await booker(), (await call('admin-reservations&from=' + next + '&to=' + next))[0].name], [undefined, '']);
+  const [letter] = await call('admin-forms');
+  await call('admin-forms', 'DELETE', { id: letter.id });
+  await call('admin-forms', 'DELETE', { id: letter.id }, 404);
+  assert.deepEqual(await call('admin-forms'), []);
   for (let i = 0; i < 8; i++) await call('contact', 'POST', {}, 400);
   await call('contact', 'POST', contact, 429);
   // The first report above used one request. Throttling reports must not block other admin tasks.

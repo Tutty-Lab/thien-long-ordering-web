@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { allergensInput,availabilityInput,menuInput,categoryInput,categoryUpdateInput,categoryRenameInput,restaurantInput,settingsPatch,optionGroupInput,menuOrderInput } from '../server/admin-contracts.js';
 import { choosable,deleteCategory,deleteDish,inStock,itemGroupIds,itemGroups,lastPlace,loadOptionGroups,openCategoryNames,renameCategory,saveAllergens,saveMenuOrder,setItemGroups } from '../server/catalog.js';
 import { rowId } from '../server/contracts.js';
+import { customers } from '../server/customers.js';
 import { kitchen } from '../server/kitchen.js';
 import { berlinDate } from '../server/ordering.js';
 import { ordering } from '../server/orders.js';
@@ -289,6 +290,7 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
    }
   }
   if(await promotions(req,res))return;
+  if(await customers(req,res))return;
   return res.status(action.startsWith('admin')?401:404).json(errorBody(action.startsWith('admin')?'/request/unauthorized':'/request/not-found','Not available'));
   });
  }catch(error){if(error instanceof ApiError)return res.status(error.status).json(errorBody(typeForStatus(error.status),error.message));logRequestError({requestId:correlationId,action,status:503,errorName:error instanceof Error?error.name:'Unknown',message:error instanceof Error?error.message:undefined});return res.status(503).json(errorBody('/service/unavailable','Service unavailable',{correlationId}))}

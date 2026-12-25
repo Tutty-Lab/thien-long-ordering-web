@@ -387,6 +387,29 @@ try {
   await order();
   assert.deepEqual(await settled(1).then((x) => x.length), 0);
 
+  // --- Customers: put together from the orders, and forgotten when a guest asks for it ---
+  await save({ autoAccept: false });
+  type Customer = { phone: string; name: string; orders: number; total_cents: number; bookings: number };
+  const anna = async (cookie = owner, tenant = 'bep-mot'): Promise<Customer[]> =>
+    (await call('admin-customers&tenant=' + tenant, { cookie })).filter((x: Customer) => x.phone.replace(/\D/g, '').endsWith('1512345678'));
+  const bought: string[] = [];
+  for (const [name, phone] of [['Anna', '0151 234 56 78'], ['Anna Weber', '+49 151 2345678'], ['A. Weber', '0049-151-2345678']])
+    bought.push((await order({ name, phone, note: 'Klingel Weber', items: [{ id: plain.id, quantity: 1, note: 'für Anna' }] })).id);
+  await admin('admin-orders', { method: 'PATCH', body: { id: bought[1], status: 'CANCELLED', reason: 'busy' } });
+  const paid = Math.round(plain.price * 100);
+  assert.deepEqual((await anna()).map((x) => [x.name, x.orders, x.total_cents, x.bookings]), [['A. Weber', 2, 2 * paid, 0]]);
+  assert.deepEqual(await anna(other, 'bep-hai'), []);
+  await shop('admin-customers', { expected: 401 });
+  const forget = (expected: number, phone = '01512345678') => admin('admin-customers', { method: 'DELETE', body: { phone }, expected });
+  assert.equal((await forget(409)).reason, 'open');
+  for (const id of [bought[0], bought[2]]) await admin('admin-orders', { method: 'PATCH', body: { id, status: 'DONE' } });
+  await forget(200);
+  assert.deepEqual(await anna(), []);
+  const kept = (await admin('admin-orders')).filter((x: { id: string }) => bought.includes(x.id));
+  assert.deepEqual(kept.map((x: Record<string, unknown>) => [x.customer_name, x.phone, x.note, x.total_cents]), Array(3).fill(['', '', '', paid]));
+  assert.deepEqual([kept[0].items[0].quantity, kept[0].items[0].note], [1, undefined]);
+  await forget(404);
+
   // --- What a phone puts on its home screen ---
   const app = async (name: string) => shop('manifest&app=' + name);
   assert.deepEqual([(await app('admin')).start_url, (await app('kitchen')).start_url, (await app('order')).start_url], ['/admin?tenant=bep-mot', '/bep?tenant=bep-mot', '/?tenant=bep-mot']);

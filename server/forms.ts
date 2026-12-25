@@ -33,4 +33,9 @@ export const forms: Route = async ({ method, query: q, body }, res) => {
     await sql`UPDATE form_submissions SET status=${status} WHERE id=${id} AND tenant_id=${tenantId()}`;
     return res.json({ ok: true });
   }
+  if (method === 'DELETE') {
+    const { affectedRows } = await sql`DELETE FROM form_submissions WHERE id=${z.uuid().parse(body.id)} AND tenant_id=${tenantId()}`;
+    found(affectedRows || undefined);
+    return res.json({ ok: true });
+  }
 };
