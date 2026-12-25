@@ -8,6 +8,7 @@ const orderLine=z.object({
  options:z.array(rowId).max(30).default([]),
  note:z.string().trim().max(300).optional()
 });
+const couponCode=z.string().trim().min(1).max(40);
 const order={
  key:z.uuid(),
  name:z.string().trim().min(2).max(120),
@@ -15,7 +16,9 @@ const order={
  address:z.string().trim().max(300).default(''),
  note:z.string().max(500).default(''),
  items:z.array(orderLine).min(1).max(50),
- coupon:z.string().trim().min(1).max(40).optional()
+ coupon:couponCode.optional(),
+ /** The total the guest saw. A higher one is refused instead of charged. */
+ expectedCents:z.number().int().min(1).optional()
 };
 /** A phone number as one guest's, however it is typed: "0170 111-1111" and "+49 (0)170 1111111" are the same. */
 export const phoneKey=(phone:string)=>phone.replace(/[^\d+]/g,'').replace(/^(?:\+|00)490?/,'0');
@@ -24,3 +27,5 @@ export const orderInput=z.union([
  z.object({...order,mode:z.literal('table'),tableNumber:z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,15}$/),
    name:z.literal('').default(''),phone:z.literal('').default(''),address:z.literal('').default('')})
 ]).refine(x=>new Set(x.items.map(i=>i.id+'|'+[...i.options].sort().join(','))).size===x.items.length,'Duplicate lines');
+/** The basket is priced as an order would be, so the code is checked against the same dishes. */
+export const couponInput=z.object({code:couponCode,items:order.items,mode:z.enum(['pickup','table']).default('pickup'),pickupAt:z.iso.datetime().optional()});

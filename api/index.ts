@@ -8,7 +8,7 @@ export type VercelRequest=Pick<IncomingMessage,'headers'|'method'> & {query:Reco
 export type VercelResponse=ServerResponse & {status(code:number):VercelResponse;json(body:unknown):VercelResponse};
 import { createHash,randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { allergensInput,availabilityInput,menuInput,categoryInput,categoryUpdateInput,categoryRenameInput,restaurantInput,settingsPatch,promotionInput,optionGroupInput,menuOrderInput } from '../server/admin-contracts.js';
+import { allergensInput,availabilityInput,menuInput,categoryInput,categoryUpdateInput,categoryRenameInput,restaurantInput,settingsPatch,optionGroupInput,menuOrderInput } from '../server/admin-contracts.js';
 import { choosable,deleteCategory,deleteDish,inStock,itemGroupIds,itemGroups,lastPlace,loadOptionGroups,openCategoryNames,renameCategory,saveAllergens,saveMenuOrder,setItemGroups } from '../server/catalog.js';
 import { rowId } from '../server/contracts.js';
 import { kitchen } from '../server/kitchen.js';
@@ -17,6 +17,7 @@ import { ordering } from '../server/orders.js';
 import { berlinHour,berlinDayRangeUtc } from '../server/promotions.js';
 import { push } from '../server/push.js';
 import { manifest,publicShop,readShop } from '../server/shop.js';
+import { promotions } from '../server/shop-promotions.js';
 import { sql, insertOnce, recordHit } from '../server/db.js';
 import { RATE_LIMIT_POLICIES, visitorOf, type RateLimitPolicyName } from '../server/rate-limit-policies.js';
 import { errorBody, SECURITY_HEADERS, typeForStatus } from '../server/errors.js';
@@ -287,26 +288,7 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
     return res.json(publicShop(await readShop()));
    }
   }
-  if(action==='admin-promotions'){
-   if(req.method==='GET')return res.json(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS "orderMode",customer,once_per_customer AS "oncePerCustomer",exclusive,display,days,from_time AS "fromTime",to_time AS "toTime",coupon,active,used FROM promotions WHERE tenant_id=${tenantId()} ORDER BY created_at DESC`);
-   if(req.method==='PATCH'){const parsed=z.object({id:rowId,active:z.boolean()}).strict().safeParse(req.body);if(!parsed.success)return fail(400,'Invalid toggle');const exists=await sql`SELECT 1 FROM promotions WHERE id=${parsed.data.id} AND tenant_id=${tenantId()}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE promotions SET active=${parsed.data.active} WHERE id=${parsed.data.id} AND tenant_id=${tenantId()}`;return res.status(200).json({ok:true})}
-   if(req.method==='DELETE'){const parsed=z.object({id:rowId}).strict().safeParse(req.body);if(!parsed.success)return fail(400,'Invalid promotion');const r=await sql`DELETE FROM promotions WHERE id=${parsed.data.id} AND tenant_id=${tenantId()}`;return res.status(r.affectedRows?200:404).json({ok:!!r.affectedRows})}
-   if(req.method==='POST'||req.method==='PUT'){
-    const parsed=promotionInput.safeParse(req.body);if(!parsed.success)return fail(400,'Invalid promotion');
-    const x=parsed.data;
-    if(req.method==='POST'){
-     const r=await insertOnce`INSERT INTO promotions(id,name,description,type,percent,amount_cents,min_order_cents,order_mode,customer,once_per_customer,exclusive,display,days,from_time,to_time,coupon,active,tenant_id) VALUES(${x.id},${x.name},${x.description},${x.type},${x.percent},${x.amount_cents},${x.min_order_cents},${x.orderMode},${x.customer},${x.oncePerCustomer},${x.exclusive},${x.display},${JSON.stringify(x.days)},${x.fromTime},${x.toTime},${x.coupon},${x.active},${tenantId()})`;
-     return res.status(r.affectedRows?201:409).json({ok:!!r.affectedRows});
-    }
-    const exists=await sql`SELECT 1 FROM promotions WHERE id=${x.id} AND tenant_id=${tenantId()}`;if(!exists.length)return res.status(404).json({ok:false});
-    await sql`UPDATE promotions SET name=${x.name},description=${x.description},type=${x.type},percent=${x.percent},amount_cents=${x.amount_cents},min_order_cents=${x.min_order_cents},order_mode=${x.orderMode},customer=${x.customer},once_per_customer=${x.oncePerCustomer},exclusive=${x.exclusive},display=${x.display},days=${JSON.stringify(x.days)},from_time=${x.fromTime},to_time=${x.toTime},coupon=${x.coupon},active=${x.active} WHERE id=${x.id} AND tenant_id=${tenantId()}`;
-    return res.status(200).json({ok:true});
-   }
-  }
-  // The page takes these off the total it shows, so only what every guest gets on every order may be listed.
-  if(action==='promotions'&&req.method==='GET'){
-   return res.json(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS "orderMode",display,days,from_time AS "fromTime",to_time AS "toTime",active FROM promotions WHERE active=true AND customer='any' AND once_per_customer=false AND display IN ('always','limited') AND type IN ('cart_percent','cart_amount') AND order_mode IN ('any','pickup') AND tenant_id=${tenantId()}`);
-  }
+  if(await promotions(req,res))return;
   return res.status(action.startsWith('admin')?401:404).json(errorBody(action.startsWith('admin')?'/request/unauthorized':'/request/not-found','Not available'));
   });
  }catch(error){if(error instanceof ApiError)return res.status(error.status).json(errorBody(typeForStatus(error.status),error.message));logRequestError({requestId:correlationId,action,status:503,errorName:error instanceof Error?error.name:'Unknown',message:error instanceof Error?error.message:undefined});return res.status(503).json(errorBody('/service/unavailable','Service unavailable',{correlationId}))}

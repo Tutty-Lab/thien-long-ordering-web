@@ -4,6 +4,7 @@ import { ApiError } from './feature-types.js';
 import { linkMedia } from './media.js';
 import type { Option, OptionGroup } from './options.js';
 import { berlinParts, isCategoryOpen, type MenuCategory } from './promotions.js';
+import { moveCategory } from './shop-promotions.js';
 import { tenantId } from './tenant.js';
 
 type Stock = { available?: unknown; back_at?: Date | string | null };
@@ -104,6 +105,7 @@ export async function renameCategory(name: string, newName: string): Promise<'ok
     if (await hasCategory(newName)) return 'taken';
     await sql`UPDATE menu_categories SET name=${newName} WHERE name=${name} AND tenant_id=${tenantId()}`;
     await sql`UPDATE menu_items SET category=${newName} WHERE category=${name} AND tenant_id=${tenantId()}`;
+    await moveCategory(name, newName);
     return 'ok';
   });
 }
@@ -114,6 +116,7 @@ export async function deleteCategory(name: string): Promise<'ok' | 'missing' | '
     if (!(await hasCategory(name))) return 'missing';
     if ((await sql`SELECT 1 FROM menu_items WHERE category=${name} AND tenant_id=${tenantId()} LIMIT 1`).length) return 'not-empty';
     await sql`DELETE FROM menu_categories WHERE name=${name} AND tenant_id=${tenantId()}`;
+    await moveCategory(name, null);
     return 'ok';
   });
 }

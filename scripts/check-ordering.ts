@@ -163,29 +163,84 @@ try {
   await declare(everything, null);
   assert.equal((await stated(plain.id)).allergens, undefined);
 
-  // --- Coupons ---
-  const promo = {
+  // --- Promotions: codes, single dishes, limits ---
+  const base10 = {
     id: 'lunch', name: 'Mittag', description: '', type: 'cart_percent', percent: 10, amount_cents: 0, min_order_cents: 1000,
-    orderMode: 'any', customer: 'any', oncePerCustomer: false, exclusive: false, display: 'coupon_only',
-    days: [], fromTime: '00:00', toTime: '23:59', coupon: 'MITTAG10', active: true,
+    dishes: [], categories: [], orderMode: 'any', customer: 'any', oncePerCustomer: false, display: 'always',
+    days: [], fromTime: '00:00', toTime: '23:59', startsOn: null, endsOn: null, maxUses: null, coupon: 'mittag10', active: true,
   };
-  await admin('admin-promotions', { body: promo, expected: 201 });
-  const tryCoupon = (code: string, subtotalCents: number, expected = 200) =>
-    shop('coupon', { body: { code, subtotalCents }, expected });
-  assert.equal((await tryCoupon('mittag10', 2000)).discountCents, 200);
-  assert.deepEqual([(await tryCoupon('mittag10', 900, 400)).reason, (await tryCoupon('nope', 2000, 400)).reason], ['coupon-minimum', 'coupon-invalid']);
-  assert.equal((await tryCoupon('mittag10', 900, 400)).minOrderCents, 1000);
+  type Promo = { id: string; used: number; dishes: string[]; categories: string[]; coupon: string };
+  const promos = async (): Promise<Promo[]> => admin('admin-promotions');
+  const promo = async (id: string) => (await promos()).find((x) => x.id === id)!;
+  const add = (extra: object, expected = 201) => admin('admin-promotions', { body: { ...base10, ...extra }, expected });
+  const stop = (id: string) => admin('admin-promotions', { method: 'PATCH', body: { id, active: false } });
+  const cents = (euros: number) => Math.round(euros * 100);
+  const two = cents(plain.price) * 2;
+  assert.equal((await state()).coupons, false);
+  await add({});
+  assert.equal((await state()).coupons, true);
+  assert.equal((await promo('lunch')).coupon, 'MITTAG10');
+  assert.deepEqual(await shop('promotions'), [], 'a code is not given away');
+  const tryCoupon = (code: string, items: object[] = [{ id: plain.id, quantity: 2 }], expected = 200) =>
+    shop('coupon', { body: { code, items }, expected });
+  assert.equal((await tryCoupon('mittag10')).discountCents, Math.floor(two / 10));
+  assert.equal((await tryCoupon('nope', undefined, 400)).reason, 'coupon-invalid');
+  assert.equal((await tryCoupon('mittag10', [{ id: 'weg', quantity: 1 }], 400)).reason, 'item-unavailable');
+  await admin('admin-promotions', { method: 'PUT', body: { ...base10, min_order_cents: two + 1 } });
+  const short = await tryCoupon('mittag10', undefined, 400);
+  assert.deepEqual([short.reason, short.minOrderCents], ['coupon-minimum', two + 1]);
+  await admin('admin-promotions', { method: 'PUT', body: { ...base10, type: 'item_percent', dishes: [choice.id] } });
+  assert.equal((await tryCoupon('mittag10', undefined, 400)).reason, 'coupon-dishes');
+  await admin('admin-promotions', { method: 'PUT', body: base10 });
   assert.equal((await order({ coupon: 'nope' }, 400)).reason, 'coupon-invalid');
   const cheap = await order({ coupon: 'mittag10' });
-  assert.equal(Math.round(cheap.discount * 100), Math.round(plain.price * 2 * 10));
-  // Once per guest: the number counts however it is typed, and the page does not promise what the order may not get.
-  const once = { ...promo, id: 'once', percent: 50, min_order_cents: 0, oncePerCustomer: true, display: 'always', coupon: '' };
-  await admin('admin-promotions', { body: once, expected: 201 });
-  assert.ok(!(await shop('promotions')).some((x: { id: string }) => x.id === 'once'));
+  assert.deepEqual([cents(cheap.discount), cheap.promotion], [Math.floor(two / 10), 'Mittag']);
+  assert.equal((await shop('order&id=' + cheap.id)).promotion, 'Mittag');
+  assert.equal((await admin('admin-orders')).find((x: { id: string }) => x.id === cheap.id).promotion, 'Mittag');
+  // Once per guest: the number counts however it is typed.
+  await add({ id: 'once', percent: 50, min_order_cents: 0, oncePerCustomer: true, coupon: '' });
+  assert.deepEqual((await shop('promotions')).map((x: Promo) => x.id), ['once']);
   const discounts = [];
   for (const phone of ['0170 1111111', '+49 170 111-1111', '0170 1111112']) discounts.push((await order({ phone })).discount);
   assert.deepEqual(discounts.map((x) => x > 0), [true, false, true]);
-  await admin('admin-promotions', { method: 'PATCH', body: { id: 'once', active: false } });
+  await stop('once');
+  // Two of a kind, one of them free. A dish the shop does not have is not stored.
+  await add({ id: 'pair', type: 'bogo', percent: 100, min_order_cents: 0, dishes: [plain.id, 'weg'], maxUses: 2, coupon: '' });
+  assert.deepEqual((await promo('pair')).dishes, [plain.id]);
+  assert.equal((await add({ id: 'gone', type: 'bogo', percent: 100, dishes: ['weg'] }, 400)).reason, 'dishes');
+  await add({ id: 'none', type: 'item_percent' }, 400);
+  const pair = await order();
+  assert.deepEqual([cents(pair.discount), cents(pair.total)], [two / 2, two / 2]);
+  assert.equal((await order({ items: [{ id: plain.id, quantity: 1 }] })).discount, 0);
+  // The limit counts orders the shop takes: a refused one makes room again.
+  const last = await order();
+  assert.equal(cents(last.discount), two / 2);
+  assert.deepEqual([(await promo('pair')).used, (await shop('promotions')).length], [2, 0]);
+  assert.equal((await order()).discount, 0);
+  // The guest saw the price with the discount, which has run out: nothing is ordered at the higher one.
+  const dearer = await order({ expectedCents: two / 2 }, 409);
+  assert.deepEqual([dearer.reason, dearer.totalCents], ['total', two]);
+  await admin('admin-orders', { method: 'PATCH', body: { id: last.id, status: 'CANCELLED', reason: 'Heute aus' } });
+  assert.equal((await promo('pair')).used, 1);
+  const repeat = guest({ expectedCents: two / 2 });
+  const sent = await shop('orders', { body: repeat, expected: 201, ip: '192.0.2.251' });
+  assert.equal(cents(sent.total), two / 2);
+  await admin('admin-orders', { method: 'PATCH', body: { id: last.id, status: 'NEW' } });
+  assert.equal((await promo('pair')).used, 3, 'taken up again after all');
+  const replay = await shop('orders', { body: { ...repeat, expectedCents: 1 }, ip: '192.0.2.251' });
+  assert.equal(replay.id, sent.id, 'sent twice, it stays one order whatever the page shows by then');
+  await stop('pair');
+  // A whole category, which keeps its promotion under a new name and leaves it when it goes.
+  const { category } = (await admin('admin-menu')).find((x: { id: string }) => x.id === plain.id);
+  await add({ id: 'cat', type: 'item_percent', percent: 20, min_order_cents: 0, categories: [category], coupon: '' });
+  assert.equal(cents((await order()).discount), Math.floor(two / 5));
+  await admin('admin-categories', { method: 'PUT', body: { name: category, newName: 'Umbenannt' } });
+  assert.deepEqual((await promo('cat')).categories, ['Umbenannt']);
+  assert.equal(cents((await order()).discount), Math.floor(two / 5));
+  await admin('admin-categories', { method: 'PUT', body: { name: 'Umbenannt', newName: category } });
+  await admin('admin-promotions', { method: 'DELETE', body: { id: 'cat' } });
+  await admin('admin-promotions', { method: 'DELETE', body: { id: 'cat' }, expected: 404 });
+  await shop('admin-promotions', { method: 'DELETE', body: { id: 'pair' }, expected: 401 });
 
   // --- The owner accepts, changes the time, refuses ---
   type Order = Record<string, any>;

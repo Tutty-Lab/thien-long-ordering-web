@@ -2,15 +2,16 @@ import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { VercelRequest, VercelResponse } from '../api/index.js';
 import { choosable, inStock, itemGroups, openCategoryNames } from './catalog.js';
-import { orderInput, phoneKey } from './contracts.js';
+import { couponInput, orderInput, phoneKey } from './contracts.js';
 import { insertOnce, sql } from './db.js';
-import { errorBody, typeForStatus } from './errors.js';
+import { refuse } from './errors.js';
 import { computeETag, ifNoneMatchSatisfied } from './etag.js';
 import { priceOptions, type Option } from './options.js';
 import { berlinDate, closedReason, pickupDays, pickupOffered } from './ordering.js';
-import { berlinDayRangeUtc, berlinParts, pickAutoPromotion, redeemCoupon, type Promotion } from './promotions.js';
+import { berlinDayRangeUtc, berlinParts, pickAutoPromotion, redeemCoupon, subtotalOf, type BasketLine, type Offer, type Promotion } from './promotions.js';
 import type { RateLimitPolicyName } from './rate-limit-policies.js';
 import { readShop } from './shop.js';
+import { activePromotions, countPromotion } from './shop-promotions.js';
 import { tenantId } from './tenant.js';
 
 type Context = { limit: (policy: RateLimitPolicyName, scope?: string) => Promise<boolean> };
@@ -19,15 +20,6 @@ type Route = (req: VercelRequest, res: VercelResponse, ctx: Context) => Promise<
 const MINUTE = 60_000;
 
 const orderStatus = z.enum(['NEW', 'PREPARING', 'READY', 'DONE', 'CANCELLED']);
-
-// `reason` is what a page translates; `message` stays for scripts and logs.
-export const refuse = (
-  res: VercelResponse,
-  status: number,
-  message: string,
-  reason?: string,
-  extra?: Record<string, unknown>,
-) => res.status(status).json(errorBody(typeForStatus(status), message, reason ? { reason, ...extra } : extra));
 
 /** Private polling response: the page sends back the ETag it holds and gets an empty 304 while nothing changed. */
 export function sendPolled(req: VercelRequest, res: VercelResponse, payload: unknown) {
@@ -40,8 +32,33 @@ export function sendPolled(req: VercelRequest, res: VercelResponse, payload: unk
 
 type Line = { id: string; name: string; quantity: number; unitCents: number; note?: string; options: Option[] };
 
-const activePromotions = async (): Promise<Promotion[]> =>
-  sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS "orderMode",customer,once_per_customer AS "oncePerCustomer",exclusive,display,days,from_time AS "fromTime",to_time AS "toTime",coupon,active,used FROM promotions WHERE active=true AND tenant_id=${tenantId()}`;
+/** What the shop charges for each line, for food that is ready around `at`. Null once it has answered that a line cannot be ordered. */
+async function priceItems(res: VercelResponse, items: z.infer<typeof orderInput>['items'], at: Date) {
+  const open = await openCategoryNames(at);
+  const groups = await itemGroups(at);
+  const dishes: Record<string, any>[] =
+    await sql`SELECT id,name,category,COALESCE(sale_cents,price_cents) AS price,available,back_at FROM menu_items WHERE hidden=false AND tenant_id=${tenantId()}`;
+  const catalog = new Map(dishes.map((dish) => [dish.id, dish]));
+  const lines: Line[] = [];
+  const basket: BasketLine[] = [];
+  for (const { id, quantity, options, note } of items) {
+    const dish = catalog.get(id);
+    const choices = groups.get(id) ?? [];
+    if (!dish || !open.has(dish.category) || !inStock(dish, at) || !choosable(choices)) {
+      refuse(res, 400, 'Item unavailable', 'item-unavailable', { item: id });
+      return null;
+    }
+    const priced = priceOptions(choices, options);
+    if ('error' in priced) {
+      refuse(res, 400, priced.error, 'options', { item: id });
+      return null;
+    }
+    const unitCents = Number(dish.price) + priced.surchargeCents;
+    lines.push({ id, name: dish.name, quantity, unitCents, options: priced.snapshot, ...(note ? { note } : {}) });
+    basket.push({ id, category: dish.category, quantity, unitCents, dishCents: unitCents - priced.extraCents });
+  }
+  return { lines, basket };
+}
 
 const forEveryone = (p: Promotion) => p.customer === 'any' && !p.oncePerCustomer;
 
@@ -65,17 +82,20 @@ const placeOrder: Route = async (req, res, { limit }) => {
   const parsed = orderInput.safeParse(req.body);
   if (!parsed.success) return refuse(res, 400, 'Invalid order');
   const input = parsed.data;
-  const hash = createHash('sha256').update(JSON.stringify(input)).digest('hex');
+  // What the page showed is not part of the order: sent again, it is the same one whatever has changed since.
+  const { expectedCents, ...content } = input;
+  const hash = createHash('sha256').update(JSON.stringify(content)).digest('hex');
   const receipt = (o: Record<string, any>) => ({
     id: o.id,
     number: o.number,
     total: Number(o.total_cents) / 100,
     discount: Number(o.discount_cents) / 100,
+    promotion: o.promotion,
     status: o.status,
     dueAt: o.due_at,
   });
   const [previous] =
-    await sql`SELECT id,number,total_cents,discount_cents,status,due_at,request_hash FROM orders WHERE idempotency_key=${input.key} AND tenant_id=${tenantId()}`;
+    await sql`SELECT id,number,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,due_at,request_hash FROM orders WHERE idempotency_key=${input.key} AND tenant_id=${tenantId()}`;
   if (previous) {
     if (previous.request_hash !== hash) return refuse(res, 409, 'Idempotency conflict');
     res.setHeader('X-Idempotency-Replayed', 'true');
@@ -94,54 +114,34 @@ const placeOrder: Route = async (req, res, { limit }) => {
     if (closed) return refuse(res, 409, 'Not accepting orders', closed);
   }
 
-  const readyAround = requested ?? now;
-  const open = await openCategoryNames(readyAround);
-  const groups = await itemGroups(readyAround);
-  const dishes: Record<string, any>[] =
-    await sql`SELECT id,name,category,COALESCE(sale_cents,price_cents) AS price,available,back_at FROM menu_items WHERE hidden=false AND tenant_id=${tenantId()}`;
-  const catalog = new Map(dishes.map((dish) => [dish.id, dish]));
-  const lines: Line[] = [];
-  for (const line of input.items) {
-    const dish = catalog.get(line.id);
-    const choices = groups.get(line.id) ?? [];
-    if (!dish || !open.has(dish.category) || !inStock(dish, readyAround) || !choosable(choices))
-      return refuse(res, 400, 'Item unavailable', 'item-unavailable', { item: line.id });
-    const priced = priceOptions(choices, line.options);
-    if ('error' in priced) return refuse(res, 400, priced.error, 'options', { item: line.id });
-    lines.push({
-      id: line.id,
-      name: dish.name,
-      quantity: line.quantity,
-      unitCents: Number(dish.price) + priced.surchargeCents,
-      options: priced.snapshot,
-      ...(line.note ? { note: line.note } : {}),
-    });
-  }
+  const priced = await priceItems(res, input.items, requested ?? now);
+  if (!priced) return;
 
-  const subtotal = lines.reduce((sum, x) => sum + x.unitCents * x.quantity, 0);
-  const cart = { ...berlinParts(now), subtotalCents: subtotal, orderMode: input.mode ?? ('pickup' as const) };
+  const basket = { ...berlinParts(now), orderMode: input.mode ?? ('pickup' as const), lines: priced.basket };
   const promos = await promotionsFor(input.mode === 'table' ? null : input.phone, await activePromotions());
-  let best = pickAutoPromotion(promos, cart);
+  let best = pickAutoPromotion(promos, basket);
   if (input.coupon) {
-    const coupon = redeemCoupon(promos, input.coupon, cart);
-    if ('error' in coupon)
-      return refuse(res, 400, 'Coupon not valid', 'coupon-' + coupon.error, {
-        minOrderCents: coupon.error === 'minimum' ? coupon.minOrderCents : undefined,
-      });
+    const coupon = redeemCoupon(promos, input.coupon, basket);
+    if ('error' in coupon) return refuseCoupon(res, coupon);
     if (!best || coupon.discountCents >= best.discountCents) best = coupon; // one discount per order: the better one
   }
 
-  const id = randomUUID();
   const discount = best?.discountCents ?? 0;
+  const total = subtotalOf(priced.basket) - discount;
+  // A price went up or an offer ended while the page was open: the guest has to see the new total before paying it.
+  if (expectedCents !== undefined && total > expectedCents)
+    return refuse(res, 409, 'Total has changed', 'total', { totalCents: total });
+
+  const id = randomUUID();
   const [{ last }] =
     await sql`SELECT MAX(number) AS last FROM orders WHERE tenant_id=${tenantId()} AND created_at>=${berlinDayRangeUtc(berlinDate(now)).start}`;
   const due = shop.autoAccept ? (requested ?? new Date(+now + shop.preparationMinutes * MINUTE)) : null;
-  await insertOnce`INSERT INTO orders(id,number,idempotency_key,request_hash,customer_name,phone,address,table_number,note,items,total_cents,discount_cents,promotion_id,status,created_at,requested_at,accepted_at,due_at,tenant_id) VALUES(${id},${Number(last ?? 0) + 1},${input.key},${hash},${input.name},${input.phone},${input.address},${input.tableNumber ?? null},${input.note},${JSON.stringify(lines)},${subtotal - discount},${discount},${best?.promo.id ?? null},${shop.autoAccept ? 'PREPARING' : 'NEW'},${now},${requested},${shop.autoAccept ? now : null},${due},${tenantId()})`;
+  await insertOnce`INSERT INTO orders(id,number,idempotency_key,request_hash,customer_name,phone,address,table_number,note,items,total_cents,discount_cents,promotion_id,status,created_at,requested_at,accepted_at,due_at,tenant_id) VALUES(${id},${Number(last ?? 0) + 1},${input.key},${hash},${input.name},${input.phone},${input.address},${input.tableNumber ?? null},${input.note},${JSON.stringify(priced.lines)},${total},${discount},${best?.promo.id ?? null},${shop.autoAccept ? 'PREPARING' : 'NEW'},${now},${requested},${shop.autoAccept ? now : null},${due},${tenantId()})`;
   const [row] =
-    await sql`SELECT id,number,total_cents,discount_cents,status,due_at,request_hash FROM orders WHERE idempotency_key=${input.key} AND tenant_id=${tenantId()}`;
+    await sql`SELECT id,number,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,due_at,request_hash FROM orders WHERE idempotency_key=${input.key} AND tenant_id=${tenantId()}`;
   if (row.request_hash !== hash) return refuse(res, 409, 'Idempotency conflict');
   if (row.id !== id) res.setHeader('X-Idempotency-Replayed', 'true');
-  else if (best) await sql`UPDATE promotions SET used=used+1 WHERE id=${best.promo.id} AND tenant_id=${tenantId()}`;
+  else if (best) await countPromotion(best.promo.id, 1);
   return res.status(201).json(receipt(row));
 };
 
@@ -151,7 +151,7 @@ const lookupOrder: Route = async (req, res, { limit }) => {
   if (!parsed.success) return refuse(res, 400, 'Invalid order ID');
   if (!(await limit('orderLookup'))) return;
   const [o] =
-    await sql`SELECT id,number,items,total_cents,discount_cents,status,table_number,created_at,requested_at,due_at,cancel_reason FROM orders WHERE id=${parsed.data} AND tenant_id=${tenantId()}`;
+    await sql`SELECT id,number,items,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,table_number,created_at,requested_at,due_at,cancel_reason FROM orders WHERE id=${parsed.data} AND tenant_id=${tenantId()}`;
   if (!o) return refuse(res, 404, 'Order not found');
   return res.json({
     id: o.id,
@@ -159,6 +159,7 @@ const lookupOrder: Route = async (req, res, { limit }) => {
     status: o.status,
     totalCents: Number(o.total_cents),
     discountCents: Number(o.discount_cents),
+    promotion: o.promotion,
     tableNumber: o.table_number,
     createdAt: o.created_at,
     requestedAt: o.requested_at,
@@ -177,22 +178,21 @@ const pickupTimes: Route = async (_req, res) => {
   return res.json({ days: pickupDays(shop) });
 };
 
-const couponInput = z.object({
-  code: z.string().trim().min(1).max(40),
-  subtotalCents: z.number().int().min(1).max(10_000_000),
-  mode: z.enum(['pickup', 'table']).default('pickup'),
-});
+const refuseCoupon = (res: VercelResponse, problem: Exclude<ReturnType<typeof redeemCoupon>, Offer>) =>
+  refuse(res, 400, 'Coupon not valid', 'coupon-' + problem.error, {
+    minOrderCents: problem.error === 'minimum' ? problem.minOrderCents : undefined,
+  });
+
 /** A preview for the basket. The order itself checks the code again, then with the guest's phone number. */
 const checkCoupon: Route = async (req, res, { limit }) => {
   if (!(await limit('couponCheck'))) return;
   const parsed = couponInput.safeParse(req.body);
   if (!parsed.success) return refuse(res, 400, 'Coupon not valid', 'coupon-invalid');
-  const { code, subtotalCents, mode } = parsed.data;
-  const result = redeemCoupon(await activePromotions(), code, { ...berlinParts(), subtotalCents, orderMode: mode });
-  if ('error' in result)
-    return refuse(res, 400, 'Coupon not valid', 'coupon-' + result.error, {
-      minOrderCents: result.error === 'minimum' ? result.minOrderCents : undefined,
-    });
+  const { code, items, mode, pickupAt } = parsed.data;
+  const priced = await priceItems(res, items, pickupAt ? new Date(pickupAt) : new Date());
+  if (!priced) return;
+  const result = redeemCoupon(await activePromotions(), code, { ...berlinParts(), orderMode: mode, lines: priced.basket });
+  if ('error' in result) return refuseCoupon(res, result);
   return res.json({ name: result.promo.name, discountCents: result.discountCents });
 };
 
@@ -201,7 +201,7 @@ const listOrders: Route = async (req, res) =>
   sendPolled(
     req,
     res,
-    await sql`SELECT id,number,customer_name,phone,address,table_number AS "tableNumber",note,items,total_cents,discount_cents,status,created_at,requested_at,accepted_at,due_at,cancel_reason FROM orders WHERE tenant_id=${tenantId()} AND (status IN ('NEW','PREPARING','READY') OR id IN (SELECT id FROM orders WHERE tenant_id=${tenantId()} ORDER BY created_at DESC LIMIT 200)) ORDER BY created_at DESC`,
+    await sql`SELECT id,number,customer_name,phone,address,table_number AS "tableNumber",note,items,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,created_at,requested_at,accepted_at,due_at,cancel_reason FROM orders WHERE tenant_id=${tenantId()} AND (status IN ('NEW','PREPARING','READY') OR id IN (SELECT id FROM orders WHERE tenant_id=${tenantId()} ORDER BY created_at DESC LIMIT 200)) ORDER BY created_at DESC`,
   );
 
 const orderPatch = z
@@ -219,7 +219,7 @@ const orderPatch = z
 
 export async function moveOrder(change: z.infer<typeof orderPatch>, now = new Date()) {
   const [order] =
-    await sql`SELECT status,requested_at,accepted_at,due_at,cancel_reason FROM orders WHERE id=${change.id} AND tenant_id=${tenantId()}`;
+    await sql`SELECT status,requested_at,accepted_at,due_at,cancel_reason,promotion_id FROM orders WHERE id=${change.id} AND tenant_id=${tenantId()}`;
   if (!order) return 'missing' as const;
   if (change.from && change.from !== order.status) return 'stale' as const;
   const status = change.status ?? order.status;
@@ -234,6 +234,8 @@ export async function moveOrder(change: z.infer<typeof orderPatch>, now = new Da
         (status === 'CANCELLED' ? null : (order.requested_at ?? new Date(+now + preparationMinutes * MINUTE))));
   const reason = status === 'CANCELLED' ? (change.reason ?? order.cancel_reason) : '';
   await sql`UPDATE orders SET status=${status},accepted_at=${accepted},due_at=${due},cancel_reason=${reason} WHERE id=${change.id} AND tenant_id=${tenantId()}`;
+  const refused = status === 'CANCELLED';
+  if (refused !== (order.status === 'CANCELLED')) await countPromotion(order.promotion_id, refused ? -1 : 1);
   return 'ok' as const;
 }
 

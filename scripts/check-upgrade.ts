@@ -31,7 +31,7 @@ const old = `
   INSERT INTO option_groups(id,name,min_select) VALUES ('size','Größe',1);
   INSERT INTO options(id,group_id,name,price_cents) VALUES ('size-l','size','Groß',200);
   INSERT INTO item_option_groups(item_id,group_id) VALUES ('suppen-001','size');
-  INSERT INTO promotions(id,name,type,percent,coupon) VALUES ('deal','Zehn','cart_percent',10,'ZEHN');
+  INSERT INTO promotions(id,name,type,percent,display,coupon,used) VALUES ('deal','Zehn','cart_percent',10,'coupon_only','ZEHN',7),('noon','Mittag','cart_percent',5,'limited','ALT',0);
   INSERT INTO orders(id,idempotency_key,request_hash,customer_name,phone,address,items,total_cents,promotion_id) VALUES
     ('order-1','key-1','hash','Gast','0123456789','Abholung','[]',990,'deal'),
     ('order-2','key-2','hash','Gast','0123456789','Tisch 4','[]',350,NULL);
@@ -72,6 +72,9 @@ try {
     // Off the menu is `hidden` now, and `available` says whether a dish is sold out.
     before.menu_items.find((x) => x.id === 'tee-001')!.available = 1;
     assert.deepEqual(after.menu_items.map((x) => [x.id, x.hidden]).sort(), [['suppen-001', 0], ['tee-001', 1]]);
+    // A promotion with a code needs it, one without never did; and the orders say how often it was used.
+    Object.assign(before.promotions.find((x) => x.id === 'deal')!, { display: 'always', used: 1 });
+    before.promotions.find((x) => x.id === 'noon')!.coupon = '';
     for (const [table, rows] of Object.entries(before))
       for (const row of rows) {
         const kept = after[table].some((x) => Object.keys(row).every((k) => !(k in x) || isDeepStrictEqual(x[k], row[k])));

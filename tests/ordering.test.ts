@@ -68,16 +68,20 @@ test('pickupDays keeps wall-clock times when the clocks change', () => {
 test('redeemCoupon: any case, the better promotion, and what is missing', () => {
   const promo: Promotion = {
     id: 'a', name: 'Mittag', description: '', type: 'cart_percent', percent: 10, amount_cents: 0, min_order_cents: 1000,
-    orderMode: 'any', customer: 'any', oncePerCustomer: false, exclusive: false, display: 'coupon_only',
-    days: [], fromTime: '00:00', toTime: '23:59', coupon: 'MITTAG10', active: true, used: 0,
+    dishes: [], categories: [], orderMode: 'any', customer: 'any', oncePerCustomer: false, display: 'always',
+    days: [], fromTime: '00:00', toTime: '23:59', startsOn: null, endsOn: null, coupon: 'MITTAG10',
   };
-  const ctx = { day: 0, time: '12:00', subtotalCents: 2000, orderMode: 'pickup' as const };
-  const redeem = (promos: Promotion[], code: string, extra = {}) => redeemCoupon(promos, code, { ...ctx, ...extra });
+  const redeem = (promos: Promotion[], code: string, cents = 2000) =>
+    redeemCoupon(promos, code, {
+      day: 0, date: '2026-12-28', time: '12:00', orderMode: 'pickup',
+      lines: [{ id: 'a', category: 'Suppen', quantity: 1, unitCents: cents, dishCents: cents }],
+    });
   assert.deepEqual(redeem([promo], ' mittag10 '), { promo, discountCents: 200 });
   const better = { ...promo, id: 'b', percent: 20 };
   assert.deepEqual(redeem([promo, better], 'MITTAG10'), { promo: better, discountCents: 400 });
-  assert.deepEqual(redeem([promo], 'MITTAG10', { subtotalCents: 900 }), { error: 'minimum', minOrderCents: 1000 });
-  for (const other of [{ ...promo, active: false }, { ...promo, coupon: '' }, { ...promo, display: 'limited' as const, days: [3] }])
+  assert.deepEqual(redeem([promo], 'MITTAG10', 900), { error: 'minimum', minOrderCents: 1000 });
+  assert.deepEqual(redeem([{ ...promo, type: 'item_percent', categories: ['Tee'] }], 'MITTAG10'), { error: 'dishes' });
+  for (const other of [{ ...promo, endsOn: '2026-12-27' }, { ...promo, coupon: '' }, { ...promo, display: 'limited' as const, days: [3] }])
     assert.deepEqual(redeem([other], 'MITTAG10'), { error: 'invalid' });
 });
 

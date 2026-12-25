@@ -1,3 +1,5 @@
+import type { VercelResponse } from '../api/index.js';
+
 // Error body and security headers, adapted from the timmo-hrm-backend standard.
 //
 // errorBody produces an RFC 7807-style { type, message } shape. It also keeps the
@@ -38,3 +40,12 @@ export const typeForStatus = (status: number): string => {
     default: return status >= 500 ? '/service/error' : '/request/error';
   }
 };
+
+// `reason` is what a page translates; `message` stays for scripts and logs.
+export const refuse = (
+  res: VercelResponse,
+  status: number,
+  message: string,
+  reason?: string,
+  extra?: Record<string, unknown>,
+) => res.status(status).json(errorBody(typeForStatus(status), message, reason ? { reason, ...extra } : extra));

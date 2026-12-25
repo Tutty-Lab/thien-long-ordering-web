@@ -65,26 +65,36 @@ export type MenuOrder=z.infer<typeof menuOrderInput>;
 export const availabilityInput=z.object({id:rowId,available:z.boolean(),until:z.iso.date().nullable().optional(),kind:z.enum(['item','option']).default('item')}).strict();
 
 const timeString=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/,'Time must be HH:MM');
+const amount=z.number().int().min(0).max(1000000);
 export const promotionInput=z.object({
  id:rowId,
  name:z.string().trim().min(2).max(60),
  description:z.string().max(200).default(''),
- type:z.enum(['cart_percent','item_percent','cart_amount','free_delivery','bogo','free_item']),
+ type:z.enum(['cart_percent','cart_amount','item_percent','bogo','free_item']),
  percent:z.number().int().min(0).max(100),
- amount_cents:z.number().int().min(0).max(1000000),
- min_order_cents:z.number().int().min(0).max(1000000),
+ amount_cents:amount,
+ min_order_cents:amount,
+ dishes:z.array(rowId).max(1000).default([]),
+ categories:z.array(categoryName).max(100).default([]),
  orderMode:z.enum(['any','pickup','delivery']),
  customer:z.enum(['any','new','returning']),
  oncePerCustomer:z.boolean(),
- exclusive:z.boolean(),
- display:z.enum(['always','limited','coupon_only']),
+ display:z.enum(['always','limited']),
  days:z.array(z.number().int().min(0).max(6)).max(7),
  fromTime:timeString,
  toTime:timeString,
- coupon:z.string().trim().max(40),
+ startsOn:z.iso.date().nullable().default(null),
+ endsOn:z.iso.date().nullable().default(null),
+ maxUses:z.number().int().min(1).max(1000000).nullable().default(null),
+ coupon:z.string().trim().max(40).toUpperCase(),
  active:z.boolean(),
-}).refine(x=>!(x.type==='cart_percent'||x.type==='item_percent')||(x.percent>=1&&x.percent<=100),'Percent must be 1–100')
-  .refine(x=>x.type!=='cart_amount'||x.amount_cents>=1,'Discount amount required')
-  .refine(x=>x.display!=='limited'||x.days.length>=1,'Select at least one day')
-  .refine(x=>x.display!=='limited'||x.fromTime<x.toTime,'End time must be after start time')
-  .refine(x=>x.display!=='coupon_only'||x.coupon.length>=1,'Coupon code required');
+}).refine(x=>!['cart_percent','item_percent','bogo'].includes(x.type)||x.percent>=1,{path:['percent'],message:'Percent must be 1–100'})
+  .refine(x=>x.type!=='cart_amount'||x.amount_cents>=1,{path:['amount_cents'],message:'Discount amount required'})
+  .refine(x=>x.type.startsWith('cart_')||x.dishes.length+x.categories.length>0,{path:['dishes'],message:'Dishes required'})
+  // The guest picks the free dish in the basket, so the list has to be short, and it comes on top of an order.
+  .refine(x=>x.type!=='free_item'||x.dishes.length<=10&&!x.categories.length,{path:['dishes'],message:'Up to ten free dishes'})
+  .refine(x=>x.type!=='free_item'||x.min_order_cents>=1,{path:['min_order_cents'],message:'Order value required'})
+  .refine(x=>x.display!=='limited'||x.days.length>=1,{path:['days'],message:'Select at least one day'})
+  .refine(x=>x.display!=='limited'||x.fromTime<x.toTime,{path:['toTime'],message:'End time must be after start time'})
+  .refine(x=>!x.startsOn||!x.endsOn||x.startsOn<=x.endsOn,{path:['endsOn'],message:'End before start'});
+export type PromotionInput=z.infer<typeof promotionInput>;

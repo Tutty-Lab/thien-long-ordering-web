@@ -429,6 +429,19 @@ export function initialize(storage: DurableObjectStorage) {
       db.exec('CREATE INDEX push_devices_tenant_idx ON push_devices(tenant_id)');
       db.exec('INSERT INTO migrations VALUES (16)');
     }
+    if (version < 17) {
+      // Promotions for single dishes, with a first and a last day and a limit on how often they can be used.
+      for (const column of ["dishes TEXT NOT NULL DEFAULT '[]'", "categories TEXT NOT NULL DEFAULT '[]'", 'starts_on TEXT', 'ends_on TEXT',
+        'max_uses INTEGER CHECK(max_uses>0)']) db.exec('ALTER TABLE promotions ADD COLUMN ' + column);
+      // A code now says for itself that the promotion needs it, so one with a code can have hours as well.
+      db.exec("UPDATE promotions SET coupon='' WHERE display<>'coupon_only'");
+      db.exec("UPDATE promotions SET display='always' WHERE display='coupon_only'");
+      // An order takes one promotion, the better one, so this never had an effect.
+      db.exec('ALTER TABLE promotions DROP COLUMN exclusive');
+      // Refused orders were counted, too.
+      db.exec("UPDATE promotions SET used=(SELECT COUNT(*) FROM orders WHERE promotion_id=promotions.id AND status<>'CANCELLED')");
+      db.exec('INSERT INTO migrations VALUES (17)');
+    }
   });
 }
 
@@ -445,9 +458,10 @@ export function transaction<T>(work: () => Promise<T>) {
 }
 
 const json = new Set(['days','items','i18n','schedule','acceptSchedule','content','alt','published',
-  'title','seo_title','seo_description','body','excerpt','data','meta','holidays','allergens','marks']);
+  'title','seo_title','seo_description','body','excerpt','data','meta','holidays','allergens','marks',
+  'dishes','categories']);
 const flags = new Set(['hidden','scheduleEnabled','oncePerCustomer','active','dismissible',
-  'reservations_enabled','visible','available','accepting','exclusive','auto_accept']);
+  'reservations_enabled','visible','available','accepting','auto_accept']);
 function decode(row: Record<string, unknown>) {
   for (const [key, value] of Object.entries(row)) {
     if (value instanceof ArrayBuffer) row[key] = Buffer.from(value);

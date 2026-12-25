@@ -45,7 +45,7 @@ export const toShop = (r: Record<string, any>): Shop => ({
 
 export async function readShop(): Promise<Shop> {
   const [row] =
-    await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS "acceptSchedule",paused_until,pause_message,holidays,order_ahead,auto_accept,answer_minutes,logo,accent,table_orders,language,(SELECT reservations_enabled FROM reservation_settings WHERE tenant_id=${tenantId()}) AS reservations_enabled,EXISTS(SELECT 1 FROM promotions WHERE active=true AND display='coupon_only' AND tenant_id=${tenantId()}) AS coupons FROM restaurant_settings WHERE tenant_id=${tenantId()}`;
+    await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS "acceptSchedule",paused_until,pause_message,holidays,order_ahead,auto_accept,answer_minutes,logo,accent,table_orders,language,(SELECT reservations_enabled FROM reservation_settings WHERE tenant_id=${tenantId()}) AS reservations_enabled,EXISTS(SELECT 1 FROM promotions WHERE active=true AND coupon<>'' AND (max_uses IS NULL OR used<max_uses) AND tenant_id=${tenantId()}) AS coupons FROM restaurant_settings WHERE tenant_id=${tenantId()}`;
   return toShop(row ?? {});
 }
 

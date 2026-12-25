@@ -33,10 +33,11 @@ export function deadlines(shop: OrderingRules & { answerMinutes: number }, creat
 
 async function waiting() {
   const rows: Record<string, any>[] =
-    await sql`SELECT o.id,o.tenant_id,o.number,o.total_cents,o.created_at,o.requested_at,o.escalated_at,s.name,s.phone,s.accepting,s.accept_schedule AS "acceptSchedule",s.paused_until,s.holidays,s.preparation_minutes,s.answer_minutes FROM orders o JOIN restaurant_settings s ON s.tenant_id=o.tenant_id WHERE o.status='NEW' ORDER BY o.created_at`;
+    await sql`SELECT o.id,o.tenant_id,o.promotion_id,o.number,o.total_cents,o.created_at,o.requested_at,o.escalated_at,s.name,s.phone,s.accepting,s.accept_schedule AS "acceptSchedule",s.paused_until,s.holidays,s.preparation_minutes,s.answer_minutes FROM orders o JOIN restaurant_settings s ON s.tenant_id=o.tenant_id WHERE o.status='NEW' ORDER BY o.created_at`;
   return rows.map((o) => ({
     id: String(o.id),
     tenant: String(o.tenant_id),
+    promotion: o.promotion_id as string | null,
     label: `#${o.number} · ${euro(Number(o.total_cents))}`,
     created: o.created_at as Date,
     requested: o.requested_at as Date | null,
@@ -61,7 +62,10 @@ export async function watch(now = Date.now()): Promise<News[]> {
   const call = ([o]: Order[]) => (o.phone ? ` Gọi ${o.phone}.` : '');
 
   for (const missed of byShop(orders.filter((o) => now >= o.end))) {
-    for (const o of missed) await sql`UPDATE orders SET status='CANCELLED',cancel_reason='no-answer' WHERE id=${o.id}`;
+    for (const o of missed) {
+      await sql`UPDATE orders SET status='CANCELLED',cancel_reason='no-answer' WHERE id=${o.id}`;
+      if (o.promotion) await sql`UPDATE promotions SET used=used-1 WHERE id=${o.promotion}`;
+    }
     const [{ tenant, name, label }] = missed;
     tell(tenant, missed.length > 1 ? `Lỡ ${missed.length} đơn` : `Lỡ đơn ${label}`, 'Không ai nhận nên khách đã được báo. Chạm để xem và gọi lại.');
     tell(null, `${name}: lỡ ${missed.length} đơn`, wait(missed) + call(missed));
