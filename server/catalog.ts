@@ -1,6 +1,7 @@
 import type { MenuOrder } from './admin-contracts.js';
 import { sql, transaction } from './db.js';
 import { ApiError } from './feature-types.js';
+import { linkMedia } from './media.js';
 import type { Option, OptionGroup } from './options.js';
 import { berlinParts, isCategoryOpen, type MenuCategory } from './promotions.js';
 import { tenantId } from './tenant.js';
@@ -78,6 +79,42 @@ export async function saveMenuOrder(input: MenuOrder): Promise<boolean> {
       if (dishes) await sql`UPDATE menu_items SET position=${index + 1} WHERE id=${key} AND tenant_id=${tenantId()}`;
       else await sql`UPDATE menu_categories SET position=${index + 1} WHERE name=${key} AND tenant_id=${tenantId()}`;
     return true;
+  });
+}
+
+/** Removes a dish for good. Past orders keep their own copy of its name and price. */
+export async function deleteDish(id: string): Promise<boolean> {
+  return transaction(async () => {
+    if (!(await sql`SELECT 1 FROM menu_items WHERE id=${id} AND tenant_id=${tenantId()}`).length) return false;
+    await sql`DELETE FROM item_option_groups WHERE item_id=${id}`;
+    await linkMedia('menu', id, []);
+    await sql`DELETE FROM menu_items WHERE id=${id} AND tenant_id=${tenantId()}`;
+    return true;
+  });
+}
+
+const hasCategory = async (name: string) =>
+  (await sql`SELECT 1 FROM menu_categories WHERE name=${name} AND tenant_id=${tenantId()}`).length > 0;
+
+/** Dishes point to their category by name, so both change together. */
+export async function renameCategory(name: string, newName: string): Promise<'ok' | 'missing' | 'taken'> {
+  return transaction(async () => {
+    if (!(await hasCategory(name))) return 'missing';
+    if (name === newName) return 'ok';
+    if (await hasCategory(newName)) return 'taken';
+    await sql`UPDATE menu_categories SET name=${newName} WHERE name=${name} AND tenant_id=${tenantId()}`;
+    await sql`UPDATE menu_items SET category=${newName} WHERE category=${name} AND tenant_id=${tenantId()}`;
+    return 'ok';
+  });
+}
+
+/** Only an empty category can go: its dishes would otherwise be left without one and vanish from the menu. */
+export async function deleteCategory(name: string): Promise<'ok' | 'missing' | 'not-empty'> {
+  return transaction(async () => {
+    if (!(await hasCategory(name))) return 'missing';
+    if ((await sql`SELECT 1 FROM menu_items WHERE category=${name} AND tenant_id=${tenantId()} LIMIT 1`).length) return 'not-empty';
+    await sql`DELETE FROM menu_categories WHERE name=${name} AND tenant_id=${tenantId()}`;
+    return 'ok';
   });
 }
 

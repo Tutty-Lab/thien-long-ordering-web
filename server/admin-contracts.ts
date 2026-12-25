@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {rowId} from './contracts.js';
 const categoryName=z.string().trim().min(1).max(80).refine(x=>!['Ưu đãi','Tất cả'].includes(x),'Reserved category name');
 export const categoryInput=z.object({name:categoryName});
+export const categoryRenameInput=z.object({name:categoryName,newName:categoryName}).strict();
 const categoryTime=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/,'Time must be HH:MM');
 export const categoryUpdateInput=z.object({
  name:categoryName,

@@ -293,6 +293,24 @@ try {
   await admin('admin-categories', { body: { name: 'Mới' }, expected: 201 });
   assert.equal((await admin('admin-categories') as Category[]).at(-1)!.name, 'Mới');
 
+  // --- Removing dishes, renaming and removing categories ---
+  await admin('admin-categories', { method: 'PUT', body: { name: 'Mới', newName: names[0] }, expected: 409 });
+  await admin('admin-categories', { method: 'PUT', body: { name: 'Không có', newName: 'Khác' }, expected: 404 });
+  await admin('admin-categories', { method: 'PUT', body: { name: 'Mới', newName: 'Tất cả' }, expected: 400 });
+  await admin('admin-categories', { method: 'DELETE', body: { name: names[0] }, expected: 409 });
+  await admin('admin-categories', { method: 'DELETE', body: { name: 'Mới' } });
+  await admin('admin-categories', { method: 'DELETE', body: { name: 'Mới' }, expected: 404 });
+  const before = await dishesOf(names[1]);
+  const listed = (await admin('admin-categories') as Category[]).map((x) => x.name);
+  await admin('admin-categories', { method: 'PUT', body: { name: names[1], newName: 'Umbenannt' } });
+  assert.deepEqual(await dishesOf('Umbenannt'), before, 'the dishes move along with their category');
+  assert.deepEqual((await admin('admin-categories') as Category[]).map((x) => x.name), listed.map((name) => (name === names[1] ? 'Umbenannt' : name)), 'a renamed category keeps its place');
+  await admin('admin-menu', { method: 'DELETE', body: { id: first3[0] }, expected: 401, cookie: other });
+  await admin('admin-menu', { method: 'DELETE', body: { id: first3[0] } });
+  await admin('admin-menu', { method: 'DELETE', body: { id: first3[0] }, expected: 404 });
+  assert.deepEqual(await dishesOf('Umbenannt'), before.filter((id) => id !== first3[0]));
+  await admin('admin-categories', { method: 'PUT', body: { name: 'Umbenannt', newName: names[1] } });
+
   // --- Orders from the table and the language of the ordering page ---
   await save({ autoAccept: false, tableOrders: false, language: 'vi' });
   assert.deepEqual([(await state()).tableOrders, (await state()).language], [false, 'vi']);
