@@ -410,6 +410,12 @@ export function initialize(storage: DurableObjectStorage) {
       db.exec('CREATE TABLE app_keys(name TEXT PRIMARY KEY,value TEXT NOT NULL)');
       db.exec('INSERT INTO migrations VALUES (14)');
     }
+    if (version < 15) {
+      // What a shop states about its dishes: allergens and additives (NULL: nothing said yet), and marks such as "vegan".
+      db.exec('ALTER TABLE menu_items ADD COLUMN allergens TEXT');
+      db.exec("ALTER TABLE menu_items ADD COLUMN marks TEXT NOT NULL DEFAULT '[]'");
+      db.exec('INSERT INTO migrations VALUES (15)');
+    }
   });
 }
 
@@ -426,7 +432,7 @@ export function transaction<T>(work: () => Promise<T>) {
 }
 
 const json = new Set(['days','items','i18n','schedule','acceptSchedule','content','alt','published',
-  'title','seo_title','seo_description','body','excerpt','data','meta','holidays']);
+  'title','seo_title','seo_description','body','excerpt','data','meta','holidays','allergens','marks']);
 const flags = new Set(['hidden','scheduleEnabled','oncePerCustomer','active','dismissible',
   'reservations_enabled','visible','available','accepting','exclusive','auto_accept']);
 function decode(row: Record<string, unknown>) {

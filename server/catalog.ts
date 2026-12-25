@@ -1,4 +1,4 @@
-import type { MenuOrder } from './admin-contracts.js';
+import type { AllergensInput, MenuOrder } from './admin-contracts.js';
 import { sql, transaction } from './db.js';
 import { ApiError } from './feature-types.js';
 import { linkMedia } from './media.js';
@@ -115,6 +115,18 @@ export async function deleteCategory(name: string): Promise<'ok' | 'missing' | '
     if ((await sql`SELECT 1 FROM menu_items WHERE category=${name} AND tenant_id=${tenantId()} LIMIT 1`).length) return 'not-empty';
     await sql`DELETE FROM menu_categories WHERE name=${name} AND tenant_id=${tenantId()}`;
     return 'ok';
+  });
+}
+
+/** What the owner states about these dishes; null takes it back. False when one of them is not a dish of this shop. */
+export async function saveAllergens({ ids, allergens }: AllergensInput): Promise<boolean> {
+  return transaction(async () => {
+    const dishes = [...new Set(ids)];
+    const list = JSON.stringify(dishes); // one value, however many dishes: a query takes 100 at most
+    const [{ own }] = await sql`SELECT COUNT(*) AS own FROM menu_items WHERE tenant_id=${tenantId()} AND id IN (SELECT value FROM json_each(${list}))`;
+    if (Number(own) !== dishes.length) return false;
+    await sql`UPDATE menu_items SET allergens=${allergens && JSON.stringify(allergens)} WHERE tenant_id=${tenantId()} AND id IN (SELECT value FROM json_each(${list}))`;
+    return true;
   });
 }
 

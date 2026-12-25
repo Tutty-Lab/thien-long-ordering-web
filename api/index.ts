@@ -8,8 +8,8 @@ export type VercelRequest=Pick<IncomingMessage,'headers'|'method'> & {query:Reco
 export type VercelResponse=ServerResponse & {status(code:number):VercelResponse;json(body:unknown):VercelResponse};
 import { createHash,randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { availabilityInput,menuInput,categoryInput,categoryUpdateInput,categoryRenameInput,restaurantInput,settingsPatch,promotionInput,optionGroupInput,menuOrderInput } from '../server/admin-contracts.js';
-import { choosable,deleteCategory,deleteDish,inStock,itemGroupIds,itemGroups,lastPlace,loadOptionGroups,openCategoryNames,renameCategory,saveMenuOrder,setItemGroups } from '../server/catalog.js';
+import { allergensInput,availabilityInput,menuInput,categoryInput,categoryUpdateInput,categoryRenameInput,restaurantInput,settingsPatch,promotionInput,optionGroupInput,menuOrderInput } from '../server/admin-contracts.js';
+import { choosable,deleteCategory,deleteDish,inStock,itemGroupIds,itemGroups,lastPlace,loadOptionGroups,openCategoryNames,renameCategory,saveAllergens,saveMenuOrder,setItemGroups } from '../server/catalog.js';
 import { rowId } from '../server/contracts.js';
 import { kitchen } from '../server/kitchen.js';
 import { berlinDate } from '../server/ordering.js';
@@ -148,7 +148,7 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
    const rows=await sql`SELECT m.* FROM menu_items m JOIN menu_categories c ON c.tenant_id=m.tenant_id AND c.name=m.category WHERE m.hidden=false AND m.tenant_id=${tenantId()} ORDER BY c.position,c.name,m.position,m.id`;
    return sendCacheable((rows as any[]).filter(x=>open.has(x.category)).map(x=>{
     const optionGroups=groups.get(x.id)??[];
-    return {id:x.id,name:x.name,category:x.category,description:x.description,image:x.image.startsWith('data:')?'/api/index?action=image&id='+encodeURIComponent(x.id):x.image,price:Number(x.price_cents)/100,sale:x.sale_cents===null?null:Number(x.sale_cents)/100,optionGroups,spice:Number(x.spice)||0,i18n:x.i18n??null,...(inStock(x)&&choosable(optionGroups)?{}:{soldOut:true,...(!inStock(x)&&x.back_at?{backAt:x.back_at}:{})})};
+    return {id:x.id,name:x.name,category:x.category,description:x.description,image:x.image.startsWith('data:')?'/api/index?action=image&id='+encodeURIComponent(x.id):x.image,price:Number(x.price_cents)/100,sale:x.sale_cents===null?null:Number(x.sale_cents)/100,optionGroups,spice:Number(x.spice)||0,i18n:x.i18n??null,...(x.allergens?{allergens:x.allergens}:{}),...(x.marks.length?{marks:x.marks}:{}),...(inStock(x)&&choosable(optionGroups)?{}:{soldOut:true,...(!inStock(x)&&x.back_at?{backAt:x.back_at}:{})})};
    }));
   }
   if(action==='restaurant'&&req.method==='GET')return sendCacheable(publicShop(await readShop()));
@@ -189,21 +189,26 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
     const cat=await sql`SELECT 1 FROM menu_categories WHERE name=${x.category} AND tenant_id=${tenantId()}`;
     if(req.method==='POST'){
      if(!cat.length)return 409;
-     const r=await insertOnce`INSERT INTO menu_items(id,name,category,description,image,price_cents,sale_cents,available,hidden,spice,i18n,position,tenant_id) VALUES(${x.id},${x.name},${x.category},${x.description},${x.image},${x.price_cents},${x.sale_cents},${x.available},${x.hidden??false},${x.spice},${x.i18n===null?null:JSON.stringify(x.i18n)},${await lastPlace(x.category)},${tenantId()})`;
+     const r=await insertOnce`INSERT INTO menu_items(id,name,category,description,image,price_cents,sale_cents,available,hidden,spice,i18n,allergens,marks,position,tenant_id) VALUES(${x.id},${x.name},${x.category},${x.description},${x.image},${x.price_cents},${x.sale_cents},${x.available},${x.hidden??false},${x.spice},${x.i18n===null?null:JSON.stringify(x.i18n)},${x.allergens?JSON.stringify(x.allergens):null},${JSON.stringify(x.marks??[])},${await lastPlace(x.category)},${tenantId()})`;
      if(!r.affectedRows)return 409;
      await linkMedia('menu',x.id,x.image.startsWith('/api/')?[x.image.split('&id=')[1]]:[]);
      await setItemGroups(x.id,x.optionGroupIds);
      return 201;
     }
     if(!cat.length)return 404;
-    const [stored]=await sql`SELECT hidden,category,position FROM menu_items WHERE id=${x.id} AND tenant_id=${tenantId()}`;if(!stored)return 404;
-    await sql`UPDATE menu_items SET name=${x.name},category=${x.category},description=${x.description},image=${x.image},price_cents=${x.price_cents},sale_cents=${x.sale_cents},hidden=${x.hidden??stored.hidden},spice=${x.spice},i18n=${x.i18n===null?null:JSON.stringify(x.i18n)},position=${stored.category===x.category?stored.position:await lastPlace(x.category)} WHERE id=${x.id} AND tenant_id=${tenantId()}`;
+    const [stored]=await sql`SELECT hidden,category,position,allergens,marks FROM menu_items WHERE id=${x.id} AND tenant_id=${tenantId()}`;if(!stored)return 404;
+    const allergens=x.allergens===undefined?stored.allergens:x.allergens;
+    await sql`UPDATE menu_items SET name=${x.name},category=${x.category},description=${x.description},image=${x.image},price_cents=${x.price_cents},sale_cents=${x.sale_cents},hidden=${x.hidden??stored.hidden},spice=${x.spice},i18n=${x.i18n===null?null:JSON.stringify(x.i18n)},allergens=${allergens&&JSON.stringify(allergens)},marks=${JSON.stringify(x.marks??stored.marks)},position=${stored.category===x.category?stored.position:await lastPlace(x.category)} WHERE id=${x.id} AND tenant_id=${tenantId()}`;
     await linkMedia('menu',x.id,x.image.startsWith('/api/')?[x.image.split('&id=')[1]]:[]);
     await setItemGroups(x.id,x.optionGroupIds);
     return 200;
     });
     return res.status(code).json({ok:code<300});
    }
+  }
+  if(action==='admin-allergens'&&req.method==='PUT'){
+   const parsed=allergensInput.safeParse(req.body);if(!parsed.success)return fail(400,'Invalid allergens');
+   return await saveAllergens(parsed.data)?res.json({ok:true}):fail(404,'Unknown dish');
   }
   if(action==='admin-menu-order'&&req.method==='PUT'){
    const parsed=menuOrderInput.safeParse(req.body);if(!parsed.success)return fail(400,'Invalid order');

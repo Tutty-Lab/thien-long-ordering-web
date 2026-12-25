@@ -128,6 +128,7 @@ export type SeedMenuResult =
 // (option→group, item→group link) consistent WITHOUT a JS id-map, and copies values raw in SQL (no JSON
 // decode/encode and no image round-trip through JS). menu_categories is keyed by (tenant_id,name) so it
 // only needs its tenant_id swapped. What is sold out today belongs to the source shop and is not copied.
+// Neither are allergens, additives and marks such as "vegan": another kitchen cooks by its own recipes.
 // Photos from the source's library are copied too, so each shop can edit and delete its own. Inserts run
 // parents-before-children to satisfy FK enforcement (DO SQLite runs with FKs on). Refuses a non-empty
 // target so it can't double-seed. All in one transaction.
@@ -191,6 +192,7 @@ export async function listTenants(now = new Date()) {
   const rows = await sql`SELECT t.id,t.slug,t.name,t.domain,t.active,t.created_at,
     r.address,r.phone,r.accepting,r.accept_schedule AS "acceptSchedule",r.paused_until,r.holidays,v.reservations_enabled,
     (SELECT COUNT(*) FROM menu_items m WHERE m.tenant_id=t.id) AS menu_items,
+    (SELECT COUNT(*) FROM menu_items m WHERE m.tenant_id=t.id AND m.hidden=0 AND m.allergens IS NULL) AS unstated,
     (SELECT COUNT(*) FROM orders o WHERE o.tenant_id=t.id) AS orders,
     (SELECT MAX(created_at) FROM orders o WHERE o.tenant_id=t.id) AS last_order_at,
     (SELECT COUNT(*) FROM admin_credentials c WHERE c.tenant_id=t.id) AS credentials,
@@ -232,6 +234,7 @@ export async function listTenants(now = new Date()) {
       setup: {
         contact: !!r.address && !!r.phone,
         menu: Number(r.menu_items) > 0,
+        allergens: Number(r.menu_items) > 0 && !Number(r.unstated),
         hours: !!schedule?.some((day) => day.length),
         password: Number(r.credentials) > 0,
         // The flagship's legal pages are built into the site itself.

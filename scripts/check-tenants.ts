@@ -114,12 +114,13 @@ try {
   const [pictured, twin] = (await call('admin-menu&tenant=pho-test', { cookie: own })).data;
   const save = (tenant: string, cookie: string, item: Record<string, unknown>) =>
     call('admin-menu&tenant=' + tenant, { cookie, method: 'PUT', body: item });
-  for (const item of [pictured, twin]) await save('pho-test', own, { ...item, image: photo.url });
+  for (const item of [pictured, twin]) await save('pho-test', own, { ...item, image: photo.url, allergens: ['milk'], marks: ['halal'] });
   const copy = (await call('provision-tenant', { cookie: boss, body: { slug: 'pho-copy', name: 'Phố Copy' }, expected: 201 })).data;
   await call('seed-menu', { cookie: boss, body: { target: 'pho-copy', source: 'pho-test' } });
   const theirs = await signIn(copy.adminPassword, 'pho-copy');
   const copied = (await call('admin-menu&tenant=pho-copy', { cookie: theirs })).data.filter((x: { image: string }) => x.image.startsWith('/api/'));
   assert.deepEqual(copied.map((x: { name: string }) => x.name).sort(), [pictured.name, twin.name].sort());
+  assert.deepEqual(copied.map((x: { allergens: unknown; marks: unknown }) => [x.allergens, x.marks]), [[null, []], [null, []]], 'another kitchen states its own allergens');
   assert.equal(new Set([photo.url, ...copied.map((x: { image: string }) => x.image)]).size, 2, 'one photo of its own for both dishes');
   await save('pho-copy', theirs, { ...copied[0], price_cents: 1234 });
   const shelf = (await call('admin-media&tenant=pho-copy', { cookie: theirs })).data;
@@ -167,11 +168,15 @@ try {
   assert.deepEqual(overview.setup, {
     contact: true,
     menu: true,
+    allergens: false,
     hours: false,
     password: true,
     legal: false,
     live: true,
   });
+  const dishes = (await call('admin-menu&tenant=pho-test', { cookie: own })).data as { id: string }[];
+  await call('admin-allergens&tenant=pho-test', { cookie: own, method: 'PUT', body: { ids: dishes.map((x) => x.id), allergens: [] } });
+  assert.equal((await row()).setup.allergens, true, 'every dish is stated');
   const visit = async (host: string) => {
     const res = await worker.dispatchFetch('https://' + host + '/api/index?action=restaurant');
     return res.ok ? ((await res.json()) as { name: string }).name : res.status;

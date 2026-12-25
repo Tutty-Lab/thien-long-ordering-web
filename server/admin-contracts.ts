@@ -15,7 +15,16 @@ export const categoryUpdateInput=z.object({
   .refine(x=>!x.scheduleEnabled||x.fromTime<x.toTime,'End time must be after start time');
 const langText=z.object({de:z.string().max(1000).optional(),en:z.string().max(1000).optional(),vi:z.string().max(1000).optional()});
 const menuI18n=z.object({name:langText.optional(),description:langText.optional()});
-export const menuInput=z.object({id:rowId,name:z.string().trim().min(2).max(160),category:categoryName,description:z.string().max(1000),image:z.union([z.literal(''),z.string().regex(/^\/api\/index\?action=media&id=[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/),z.string().regex(/^\/restaurant\/(?:[\w-]+\/)*[\w.-]+\.(?:png|webp|jpg)$/),z.string().max(175000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/),z.url({protocol:/^https$/})]),price_cents:z.number().int().min(1).max(1000000),sale_cents:z.number().int().min(1).nullable(),available:z.boolean(),hidden:z.boolean().optional(),spice:z.number().int().min(0).max(3).default(0),optionGroupIds:z.array(rowId).max(20).default([]),i18n:menuI18n.nullable().default(null)}).refine(x=>x.sale_cents===null||x.sale_cents<=x.price_cents,'Discount exceeds price');
+// What a shop states about a dish itself. Allergens follow annex II of EU regulation 1169/2011, cereals and nuts by name;
+// additives are the ones a German menu has to name (§ 5 LMZDV, § 5 AromenDV), and caffeine.
+export const allergenCodes=['wheat','spelt','rye','barley','oats','crustaceans','eggs','fish','peanuts','soy','milk','almonds','hazelnuts','walnuts','cashews','pecans','brazil','pistachios','macadamia','celery','mustard','sesame','sulphites','lupin','molluscs'] as const;
+export const additiveCodes=['colour','preservative','nitrite','nitrate','antioxidant','enhancer','phosphate','sweetener','phenylalanine','laxative','blackened','waxed','quinine','caffeine'] as const;
+export const markCodes=['vegetarian','vegan','halal'] as const;
+// null: the shop has not said anything yet. An empty list: it says there is nothing to declare.
+const stated=z.array(z.enum([...allergenCodes,...additiveCodes])).max(60).nullable();
+export const allergensInput=z.object({ids:z.array(rowId).min(1).max(1000),allergens:stated}).strict();
+export type AllergensInput=z.infer<typeof allergensInput>;
+export const menuInput=z.object({id:rowId,name:z.string().trim().min(2).max(160),category:categoryName,description:z.string().max(1000),image:z.union([z.literal(''),z.string().regex(/^\/api\/index\?action=media&id=[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/),z.string().regex(/^\/restaurant\/(?:[\w-]+\/)*[\w.-]+\.(?:png|webp|jpg)$/),z.string().max(175000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/),z.url({protocol:/^https$/})]),price_cents:z.number().int().min(1).max(1000000),sale_cents:z.number().int().min(1).nullable(),available:z.boolean(),hidden:z.boolean().optional(),spice:z.number().int().min(0).max(3).default(0),optionGroupIds:z.array(rowId).max(20).default([]),i18n:menuI18n.nullable().default(null),allergens:stated.optional(),marks:z.array(z.enum(markCodes)).max(3).optional()}).refine(x=>x.sale_cents===null||x.sale_cents<=x.price_cents,'Discount exceeds price');
 export const optionGroupInput=z.object({
  id:rowId,
  name:z.string().trim().min(1).max(120),

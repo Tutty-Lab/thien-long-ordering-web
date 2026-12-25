@@ -189,6 +189,28 @@ try {
   assert.equal((await order({}, 400)).reason, 'item-unavailable');
   await admin('admin-menu', { method: 'PUT', body: { ...dish, hidden: false } });
 
+  // --- Allergens and additives: nothing is ever guessed, and "not stated" stays apart from "none" ---
+  const stated = async (id: string) => (await shop('menu')).find((x: Dish) => x.id === id) as { allergens?: string[]; marks?: string[] };
+  const declare = (ids: string[], allergens: string[] | null, expected = 200) => admin('admin-allergens', { method: 'PUT', body: { ids, allergens }, expected });
+  const everything = (await shop('menu') as Dish[]).map((x) => x.id);
+  assert.ok((await shop('menu')).every((x: object) => !('allergens' in x) && !('marks' in x)), 'a new menu states nothing');
+  await declare(everything, ['wheat', 'soy']);
+  assert.ok((await shop('menu')).every((x: { allergens?: string[] }) => x.allergens?.join() === 'wheat,soy'), 'all dishes in one go');
+  await declare([plain.id], []);
+  assert.deepEqual([(await stated(plain.id)).allergens, (await stated(choice.id)).allergens], [[], ['wheat', 'soy']]);
+  const marked = (await admin('admin-menu')).find((x: Dish) => x.id === plain.id);
+  await admin('admin-menu', { method: 'PUT', body: { ...marked, allergens: ['fish', 'enhancer'], marks: ['halal'] } });
+  const { allergens: _, marks: __, ...older } = marked;
+  await admin('admin-menu', { method: 'PUT', body: older });
+  assert.deepEqual(await stated(plain.id).then((x) => [x.allergens, x.marks]), [['fish', 'enhancer'], ['halal']], 'a page of an older version keeps both');
+  await declare([plain.id, 'nowhere'], ['milk'], 404);
+  await call('admin-allergens&tenant=bep-hai', { cookie: other, method: 'PUT', body: { ids: [plain.id], allergens: ['milk'] }, expected: 404 });
+  await declare([plain.id], ['sugar'], 400);
+  await shop('admin-allergens', { method: 'PUT', body: { ids: [plain.id], allergens: [] }, expected: 401 });
+  assert.deepEqual((await stated(plain.id)).allergens, ['fish', 'enhancer'], 'a refused request changes nothing');
+  await declare(everything, null);
+  assert.equal((await stated(plain.id)).allergens, undefined);
+
   // --- Coupons ---
   const promo = {
     id: 'lunch', name: 'Mittag', description: '', type: 'cart_percent', percent: 10, amount_cents: 0, min_order_cents: 1000,
