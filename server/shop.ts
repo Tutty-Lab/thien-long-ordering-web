@@ -1,4 +1,5 @@
 import { sql } from './db.js';
+import type { DeliveryArea } from './delivery.js';
 import { closedReason, opensAt, berlinDate, type OrderingRules } from './ordering.js';
 import { currentTenant, tenantId } from './tenant.js';
 
@@ -19,6 +20,9 @@ export type Shop = OrderingRules & {
   /** The shop has a promotion that needs a code, so its checkout asks for one. */
   coupons: boolean;
   reservations: boolean;
+  /** The shop's own drivers are at work. Counts only once there are areas. */
+  delivery: boolean;
+  deliveryAreas: DeliveryArea[];
 };
 
 /** A restaurant_settings row as the rules in ordering.ts expect it. */
@@ -41,11 +45,13 @@ export const toShop = (r: Record<string, any>): Shop => ({
   language: r.language ?? 'de',
   coupons: Boolean(r.coupons),
   reservations: Boolean(r.reservations_enabled),
+  delivery: Boolean(r.delivery),
+  deliveryAreas: Array.isArray(r.deliveryAreas) ? r.deliveryAreas : [],
 });
 
 export async function readShop(): Promise<Shop> {
   const [row] =
-    await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS "acceptSchedule",paused_until,pause_message,holidays,order_ahead,auto_accept,answer_minutes,logo,accent,table_orders,language,(SELECT reservations_enabled FROM reservation_settings WHERE tenant_id=${tenantId()}) AS reservations_enabled,EXISTS(SELECT 1 FROM promotions WHERE active=true AND coupon<>'' AND (max_uses IS NULL OR used<max_uses) AND tenant_id=${tenantId()}) AS coupons FROM restaurant_settings WHERE tenant_id=${tenantId()}`;
+    await sql`SELECT name,address,phone,preparation_minutes,accepting,accept_schedule AS "acceptSchedule",paused_until,pause_message,holidays,order_ahead,auto_accept,answer_minutes,logo,accent,table_orders,language,delivery,delivery_areas AS "deliveryAreas",(SELECT reservations_enabled FROM reservation_settings WHERE tenant_id=${tenantId()}) AS reservations_enabled,EXISTS(SELECT 1 FROM promotions WHERE active=true AND coupon<>'' AND (max_uses IS NULL OR used<max_uses) AND tenant_id=${tenantId()}) AS coupons FROM restaurant_settings WHERE tenant_id=${tenantId()}`;
   return toShop(row ?? {});
 }
 
@@ -73,6 +79,10 @@ export function publicShop(shop: Shop, now = new Date()) {
     coupons: shop.coupons,
     tableOrders: shop.tableOrders,
     reservations: shop.reservations,
+    /** Where the shop delivers at the moment; empty: guests come and collect. */
+    delivery: shop.delivery ? shop.deliveryAreas : [],
+    /** The shop has drivers, only not at the moment: its owner gets a button to send them out again. */
+    deliveryOff: !shop.delivery && shop.deliveryAreas.length > 0,
   };
 }
 

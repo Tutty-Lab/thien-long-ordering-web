@@ -8,6 +8,8 @@ const orderLine=z.object({
  options:z.array(rowId).max(30).default([]),
  note:z.string().trim().max(300).optional()
 });
+/** A German postcode. */
+export const zip=z.string().trim().regex(/^\d{5}$/);
 const couponCode=z.string().trim().min(1).max(40);
 const order={
  key:z.uuid(),
@@ -26,9 +28,12 @@ export const orderInput=z.union([
  z.object({...order,mode:z.literal('pickup').optional(),tableNumber:z.never().optional(),pickupAt:z.iso.datetime().optional()}),
  z.object({...order,mode:z.literal('table'),tableNumber:z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,15}$/),
    name:z.literal('').default(''),phone:z.literal('').default(''),address:z.literal('').default('')}),
+ // Brought by the shop's own driver. `pickupAt` is then the time it should arrive.
+ z.object({...order,mode:z.literal('delivery'),tableNumber:z.never().optional(),pickupAt:z.iso.datetime().optional(),
+   street:z.string().trim().min(3).max(120).regex(/^[^\n]*\d[^\n]*$/,'House number missing'),zip,extra:z.string().trim().max(120).regex(/^[^\n]*$/).default(''),address:z.literal('').default('')}),
  // Dishes for a table that is booked already: the booking says who comes, and when.
  z.object({...order,mode:z.literal('booking'),booking:z.uuid(),tableNumber:z.never().optional(),
    name:z.literal('').default(''),phone:z.literal('').default(''),address:z.literal('').default('')})
 ]).refine(x=>new Set(x.items.map(i=>i.id+'|'+[...i.options].sort().join(','))).size===x.items.length,'Duplicate lines');
 /** The basket is priced as an order would be, so the code is checked against the same dishes. */
-export const couponInput=z.object({code:couponCode,items:order.items,mode:z.enum(['pickup','table']).default('pickup'),pickupAt:z.iso.datetime().optional()});
+export const couponInput=z.object({code:couponCode,items:order.items,mode:z.enum(['pickup','table','delivery']).default('pickup'),pickupAt:z.iso.datetime().optional()});

@@ -459,6 +459,16 @@ export function initialize(storage: DurableObjectStorage) {
       db.exec('CREATE TABLE signed_out(token TEXT PRIMARY KEY,expires_at TEXT NOT NULL) WITHOUT ROWID');
       db.exec('INSERT INTO migrations VALUES (20)');
     }
+    if (version < 21) {
+      // The shop's own drivers: off until it names postcodes and switches it on.
+      db.exec('ALTER TABLE restaurant_settings ADD COLUMN delivery INTEGER NOT NULL DEFAULT 0');
+      db.exec("ALTER TABLE restaurant_settings ADD COLUMN delivery_areas TEXT NOT NULL DEFAULT '[]'");
+      // An order with a fee, be it 0, is delivered. Its driver needs so many minutes, and left at that time.
+      db.exec('ALTER TABLE orders ADD COLUMN delivery_fee_cents INTEGER CHECK(delivery_fee_cents>=0)');
+      db.exec('ALTER TABLE orders ADD COLUMN delivery_minutes INTEGER NOT NULL DEFAULT 0');
+      db.exec('ALTER TABLE orders ADD COLUMN left_at TEXT');
+      db.exec('INSERT INTO migrations VALUES (21)');
+    }
   });
 }
 
@@ -476,9 +486,9 @@ export function transaction<T>(work: () => Promise<T>) {
 
 const json = new Set(['days','items','i18n','schedule','acceptSchedule','content','alt','published',
   'title','seo_title','seo_description','body','excerpt','data','meta','holidays','allergens','marks',
-  'dishes','categories']);
+  'dishes','categories','deliveryAreas']);
 const flags = new Set(['hidden','scheduleEnabled','oncePerCustomer','active','dismissible',
-  'reservations_enabled','preorder','visible','available','accepting','auto_accept']);
+  'reservations_enabled','preorder','visible','available','accepting','auto_accept','delivery']);
 function decode(row: Record<string, unknown>) {
   for (const [key, value] of Object.entries(row)) {
     if (value instanceof ArrayBuffer) row[key] = Buffer.from(value);

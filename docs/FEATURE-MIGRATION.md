@@ -39,7 +39,7 @@ Kết nối điều khiển browser tích hợp Codex hiện chưa khả dụng.
 | F15 | Website giới thiệu, gallery, liên hệ | S3 xác minh | App chủ yếu là storefront và admin | Chuyển nội dung nếu thay toàn bộ WordPress; giữ URL cũ hoặc redirect phù hợp |
 | F16 | Trang pháp lý | S3 có Impressum | Chưa xác minh tương đương | Lấy nguyên văn nội dung đã được chủ nhà hàng duyệt; kiểm tra chính sách riêng tư/điều khoản cần chuyển |
 | F17 | Đa ngôn ngữ | S5 yêu cầu VI/DE/EN | Có UI đa ngôn ngữ; menu mới chưa có trường bản dịch, dùng fallback | Lưu bản dịch cho dữ liệu menu thật; kiểm tra cả tùy chọn và receipt |
-| F18 | Giao hàng / đặt bàn | Có mục sidebar nhưng chưa xác minh dùng | Phạm vi pickup; form khuyến mãi vẫn có giao hàng | Không tự mở rộng phạm vi; cần xác nhận riêng nếu chủ nhà hàng muốn giữ |
+| F18 | Giao hàng / đặt bàn | Có mục sidebar nhưng chưa xác minh dùng | Có cả hai: tiệm tự giao theo mã bưu điện, đặt bàn kèm món | Mặc định tắt; chủ nhà hàng khai khu vực, phí và đơn tối thiểu rồi mới bật |
 
 ## Giờ đang công bố trên website
 

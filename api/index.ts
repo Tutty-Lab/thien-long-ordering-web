@@ -270,17 +270,18 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
     await transaction(async()=>{
      const logo=x.logo??kept.logo;
      if(logo!==kept.logo)await linkMedia('logo','logo',logo.startsWith('/api/')?[logo.split('&id=')[1]]:[]);
-     await sql`UPDATE restaurant_settings SET name=${x.name},address=${x.address},phone=${x.phone},preparation_minutes=${x.preparation_minutes},accepting=${x.accepting??kept.accepting},accept_schedule=${x.acceptSchedule===null?null:JSON.stringify(x.acceptSchedule)},holidays=${JSON.stringify(x.holidays??kept.holidays)},order_ahead=${x.orderAhead??kept.orderAhead},auto_accept=${x.autoAccept??kept.autoAccept},answer_minutes=${x.answerMinutes??kept.answerMinutes},logo=${logo},accent=${x.accent??kept.accent},table_orders=${x.tableOrders??kept.tableOrders},language=${x.language??kept.language} WHERE tenant_id=${tenantId()}`;
+     await sql`UPDATE restaurant_settings SET name=${x.name},address=${x.address},phone=${x.phone},preparation_minutes=${x.preparation_minutes},accepting=${x.accepting??kept.accepting},accept_schedule=${x.acceptSchedule===null?null:JSON.stringify(x.acceptSchedule)},holidays=${JSON.stringify(x.holidays??kept.holidays)},order_ahead=${x.orderAhead??kept.orderAhead},auto_accept=${x.autoAccept??kept.autoAccept},answer_minutes=${x.answerMinutes??kept.answerMinutes},logo=${logo},accent=${x.accent??kept.accent},table_orders=${x.tableOrders??kept.tableOrders},language=${x.language??kept.language},delivery=${x.delivery??kept.delivery},delivery_areas=${JSON.stringify(x.deliveryAreas??kept.deliveryAreas)} WHERE tenant_id=${tenantId()}`;
      // The operator's list of shops shows the same name.
      await sql`UPDATE tenants SET name=${x.name} WHERE id=${tenantId()}`;
     });
     return res.status(200).json({ok:true});
    }
    if(req.method==='PATCH'){
-    // What an owner switches with one tap: the shop itself, orders at the table, and a pause that ends by itself.
+    // What an owner switches with one tap: the shop itself, orders at the table, the drivers, and a pause that ends by itself.
     const parsed=settingsPatch.safeParse(req.body);if(!parsed.success)return fail(400,'Invalid restaurant settings');
     const x=parsed.data;
     if('accepting' in x)await sql`UPDATE restaurant_settings SET accepting=${x.accepting} WHERE tenant_id=${tenantId()}`;
+    else if('delivery' in x)await sql`UPDATE restaurant_settings SET delivery=${x.delivery} WHERE tenant_id=${tenantId()}`;
     else if('tableOrders' in x)await sql`UPDATE restaurant_settings SET table_orders=${x.tableOrders} WHERE tenant_id=${tenantId()}`;
     else{
      const now=new Date();

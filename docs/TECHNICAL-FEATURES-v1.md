@@ -18,7 +18,7 @@ Khách vào website Thiên Long, xem nhà hàng/thực đơn, đặt món tự �
 
 WordPress cũ là website giới thiệu; GloriaFood là nền đặt món tích hợp trên website. Thay cả hai cần chuyển nội dung website lẫn quy tắc đặt món và dữ liệu menu. Không lấy mọi tính năng GloriaFood có sẵn làm yêu cầu đã được Thiên Long sử dụng.
 
-Phạm vi đã được người dùng xác nhận: pickup, ảnh món lưu thật trong DB, VI/DE/EN, shadcn, admin responsive, website độc lập, dev local trước và hướng Hostinger/MySQL. Giao hàng, đặt bàn, tài khoản khách, loyalty, cổng thanh toán online, gọi điện/SMS không mặc định nằm trong phạm vi triển khai.
+Phạm vi đã được người dùng xác nhận: pickup, ảnh món lưu thật trong DB, VI/DE/EN, shadcn, admin responsive, website độc lập, dev local trước và hướng Hostinger/MySQL. Giao hàng bằng người của tiệm và đặt bàn được xác nhận thêm sau. Tài khoản khách, loyalty, cổng thanh toán online, gọi điện/SMS không mặc định nằm trong phạm vi triển khai.
 
 ## 2. Đọc trạng thái tài liệu
 
@@ -119,7 +119,7 @@ Route hiện chọn bằng `location.pathname`, không có router đầy đủ h
 | F15 | Website/gallery/contact | Có trang chủ ban đầu, ảnh local | Chưa có CMS; nội dung/giờ tĩnh không đồng bộ admin |
 | F16 | Impressum/privacy | Chưa có trang mới hoàn chỉnh | Cần nội dung áp dụng cho hệ thống mới |
 | F17 | VI/DE/EN | UI và homepage có; menu map một số chuỗi | Chưa có trường dịch menu/modifier trong DB |
-| F18 | Giao hàng / đặt bàn | Ngoài baseline pickup | Mục sidebar/form không phải bằng chứng phạm vi |
+| F18 | Giao hàng / đặt bàn | Người của tiệm tự giao: khu vực theo mã bưu điện với phí, đơn tối thiểu, mức miễn phí và thời gian đi đường (`server/delivery.ts`); đặt bàn kèm chọn món trước | Mặc định tắt, mỗi tiệm tự khai khu vực. Trả tiền mặt khi nhận; chưa có tài khoản riêng cho người giao, chưa nối dịch vụ giao ngoài |
 
 Chi tiết bằng chứng nguồn: `../FEATURE-MIGRATION.md`. Website cũ công khai: `https://thienlongparadies.de/`; GloriaFood restaurant ID `1311475`. Chưa có bản export toàn bộ cấu hình menu/promotion thật.
 
@@ -268,9 +268,9 @@ Base path `/api/index?action=...`; JSON response trừ image. Cache-Control no-s
 | GET | admin-summary, query date | Admin | Hour/status/count/total_cents |
 | GET/POST/PUT/PATCH | admin-menu | Admin | List/create/update/availability |
 | GET/POST | admin-categories | Admin | List/add; chưa có edit/delete/toggle |
-| GET/PUT | admin-settings | Admin | Thông tin nhà hàng |
+| GET/PUT/PATCH | admin-settings | Admin | Thông tin nhà hàng, khu vực giao; PATCH tạm ngưng, bật tắt gọi món tại bàn hoặc giao tận nơi |
 | GET/POST/PUT/PATCH/DELETE | admin-promotions | Admin | Quản lý/toggle/xóa ưu đãi |
-| GET/PATCH | admin-orders | Admin | Latest 200 / update status |
+| GET/PATCH | admin-orders | Admin | Mọi đơn còn mở và 200 đơn mới nhất / đổi trạng thái, giờ xong; `left: true` khi người giao đã đi |
 | GET/DELETE | admin-customers | Admin | Khách gom theo số điện thoại từ đơn và đặt bàn / xóa tên, số, địa chỉ, ghi chú của một khách, giữ số liệu |
 | POST | visit | Public + limit | Đếm lượt mở trang đặt món, chọn món, tới thanh toán: chỉ tổng theo ngày, không lưu gì về khách |
 

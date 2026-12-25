@@ -410,6 +410,77 @@ try {
   assert.deepEqual([kept[0].items[0].quantity, kept[0].items[0].note], [1, undefined]);
   await forget(404);
 
+  // --- Delivered by the shop's own driver: only where it goes, for its fee, and in time for the guest ---
+  {
+    const cents = Math.round(plain.price * 100);
+    const near = { zip: '89518', place: 'Heidenheim', feeCents: 200, minOrderCents: cents * 2, freeFromCents: cents * 4, minutes: 15 };
+    const far = { zip: '89520', place: 'Heidenheim', feeCents: 350, minOrderCents: 0, freeFromCents: null, minutes: 30 };
+    const to = { mode: 'delivery', street: 'Hauptstr. 7', zip: '89518', extra: '2. OG, Kim', phone: '0170 5550001' };
+    const status = async (id: string) => shop('order&id=' + id);
+    const owns = async (id: string) => (await admin('admin-orders')).find((x: { id: string }) => x.id === id);
+    const move = (id: string, change: object, expected = 200) => admin('admin-orders', { method: 'PATCH', body: { id, ...change }, expected });
+    // Saved the way a page does that has never heard of deliveries.
+    const { delivery: _off, deliveryAreas: _none, ...older } = base;
+    const keep = (extra: object = {}) =>
+      admin('admin-settings', { method: 'PUT', body: { ...older, autoAccept: false, orderAhead: 3, acceptSchedule: always, ...extra } });
+    await keep();
+    assert.deepEqual([(await state()).delivery, (await state()).deliveryOff], [[], false], 'a shop has to ask for it');
+    assert.equal((await order(to, 409)).reason, 'delivery-off');
+    const settings = await admin('admin-settings');
+    await admin('admin-settings', { method: 'PUT', body: { ...settings, deliveryAreas: [near, near] }, expected: 400 });
+    await keep({ deliveryAreas: [near, far] });
+    assert.deepEqual([(await state()).delivery, (await state()).deliveryOff], [[], true], 'named, but not switched on');
+    assert.deepEqual((await admin('admin-settings', { method: 'PATCH', body: { delivery: true } })).delivery, [near, far]);
+    await keep();
+    assert.deepEqual((await state()).delivery, [near, far], 'saving something else keeps it');
+
+    assert.equal((await order({ ...to, zip: '10115' }, 409)).reason, 'delivery-area');
+    for (const wrong of [{ street: 'Hauptstr.' }, { street: 'Hauptstr. 7\nx' }, { zip: '8951' }, { phone: undefined }]) await order({ ...to, ...wrong }, 400);
+    const small = await order({ ...to, items: [{ id: plain.id, quantity: 1 }] }, 409);
+    assert.deepEqual([small.reason, small.minOrderCents], ['delivery-minimum', cents * 2]);
+    const changed = await order({ ...to, expectedCents: cents * 2 }, 409);
+    assert.deepEqual([changed.reason, changed.totalCents], ['total', cents * 2 + 200], 'the fee is never a surprise');
+
+    const first = await order({ ...to, expectedCents: cents * 2 + 200 });
+    assert.equal(Math.round(first.total * 100), cents * 2 + 200);
+    assert.equal(Math.round((await order({ ...to, items: [{ id: plain.id, quantity: 4 }] })).total * 100), cents * 4, 'free from here on');
+    const seen = await owns(first.id);
+    assert.deepEqual([seen.address, seen.delivery_fee_cents, seen.delivery_minutes], ['Hauptstr. 7\n89518 Heidenheim\n2. OG, Kim', 200, 15]);
+    assert.doesNotMatch(JSON.stringify(await status(first.id)), /Hauptstr|0170/, 'the address stays with the shop');
+    await move(first.id, { left: true }, 409); // nobody has cooked it yet
+    await move(first.id, { status: 'PREPARING', minutes: 20 });
+    const [bon] = (await admin('kitchen-orders')).filter((x: { id: string }) => x.id === first.id);
+    assert.equal(bon.delivery, true);
+    assert.doesNotMatch(JSON.stringify(bon), /Hauptstr|0170/);
+    await move(first.id, { left: true, from: 'PREPARING' });
+    const away = await status(first.id);
+    assert.deepEqual([away.status, away.deliveryFeeCents, away.deliveryMinutes, !!away.leftAt], ['READY', 200, 15, true]);
+    assert(!(await admin('kitchen-orders')).some((x: { id: string }) => x.id === first.id), 'gone from the kitchen');
+    await move(first.id, { status: 'PREPARING' });
+    assert.equal((await status(first.id)).leftAt, null, 'the driver came back');
+    await move(first.id, { left: true });
+    await move(first.id, { status: 'DONE' });
+    await move((await order()).id, { left: true }, 409); // nobody drives to a guest who comes along
+
+    // A time the guest wants: the driver's way is part of it, and the kitchen is done that much earlier.
+    const times = async (zip = '') => (await shop('pickup-times' + zip)).days.at(-1).times as string[];
+    const [own, near1, far1] = [await times(), await times('&zip=89518'), await times('&zip=89520')];
+    assert.deepEqual([near1[0], far1[0]].map((x) => Date.parse(x) - Date.parse(own[0])), [15 * 60_000, 30 * 60_000]);
+    assert.deepEqual((await shop('pickup-times&zip=10115')).days, []);
+    assert.equal((await order({ ...to, zip: '89520', pickupAt: near1[0] }, 409)).reason, 'pickup-time');
+    const later = await order({ ...to, zip: '89520', extra: '', pickupAt: far1[0] });
+    await move(later.id, { status: 'PREPARING' });
+    assert.equal(Date.parse((await status(later.id)).dueAt), Date.parse(far1[0]) - 30 * 60_000);
+    await keep({ autoAccept: true });
+    const auto = await order({ ...to, zip: '89520', pickupAt: far1[1] });
+    assert.deepEqual([auto.status, Date.parse(auto.dueAt)], ['PREPARING', Date.parse(far1[1]) - 30 * 60_000]);
+    await keep();
+    await admin('admin-settings', { method: 'PATCH', body: { delivery: false } });
+    assert.equal((await order(to, 409)).reason, 'delivery-off');
+    assert.deepEqual((await admin('admin-settings')).deliveryAreas, [near, far], 'a day without a driver forgets nothing');
+    for (const { id, status: now } of await admin('admin-orders')) if (['NEW', 'PREPARING', 'READY'].includes(now)) await move(id, { status: 'DONE' });
+  }
+
   // --- A table with its dishes: ordered with the booking, cooked when it is confirmed, dropped when it is called off ---
   {
     const tables = await admin('admin-reservation-settings');

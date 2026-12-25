@@ -33,7 +33,7 @@ export function deadlines(shop: OrderingRules & { answerMinutes: number }, creat
 
 async function waiting() {
   const rows: Record<string, any>[] =
-    await sql`SELECT o.id,o.tenant_id,o.promotion_id,o.number,o.total_cents,o.created_at,o.requested_at,o.escalated_at,s.name,s.phone,s.accepting,s.accept_schedule AS "acceptSchedule",s.paused_until,s.holidays,s.preparation_minutes,s.answer_minutes FROM orders o JOIN restaurant_settings s ON s.tenant_id=o.tenant_id WHERE o.status='NEW' ORDER BY o.created_at`;
+    await sql`SELECT o.id,o.tenant_id,o.promotion_id,o.number,o.total_cents,o.created_at,o.requested_at,o.delivery_minutes,o.escalated_at,s.name,s.phone,s.accepting,s.accept_schedule AS "acceptSchedule",s.paused_until,s.holidays,s.preparation_minutes,s.answer_minutes FROM orders o JOIN restaurant_settings s ON s.tenant_id=o.tenant_id WHERE o.status='NEW' ORDER BY o.created_at`;
   return rows.map((o) => ({
     id: String(o.id),
     tenant: String(o.tenant_id),
@@ -44,7 +44,8 @@ async function waiting() {
     escalated: !!o.escalated_at,
     name: String(o.name),
     phone: String(o.phone),
-    ...deadlines(toShop(o), o.created_at, o.requested_at),
+    // A driver needs the food earlier than the guest does.
+    ...deadlines(toShop(o), o.created_at, o.requested_at && new Date(+o.requested_at - o.delivery_minutes * MINUTE)),
   }));
 }
 type Order = Awaited<ReturnType<typeof waiting>>[number];

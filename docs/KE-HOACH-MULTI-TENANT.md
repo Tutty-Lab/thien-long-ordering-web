@@ -174,7 +174,7 @@ GloriaFood là hệ đặt món miễn phí cho nhà hàng — đúng mô hình 
 ---
 
 ## 11. Việc còn treo khác
-- **Cần bạn chọn:** dịch vụ gửi email (tài khoản khách, thư xác nhận), SMS, cổng thanh toán (`thien-long-frontend/PAYMENTS-DE.md`), có giao hàng hay không và khu vực nào.
+- **Cần bạn chọn:** dịch vụ gửi email (tài khoản khách, thư xác nhận), SMS, cổng thanh toán (`thien-long-frontend/PAYMENTS-DE.md`).
 - **Trước khi bật nhận đơn cho một tiệm:** đặt giờ nhận đơn, số điện thoại, Impressum và Datenschutz của tiệm, khai dị ứng và phụ gia cho từng món.
 - Dev backend đang **bật nhận đặt chỗ (reservation) + lịch 11:00–15:00** cho Thiên Long do thao tác nhầm trước đó (chưa revert). Cần quyết định giữ hay tắt.
 - Trang `/konto` chỉ theo thiết bị cho tới khi xong Phase 4.

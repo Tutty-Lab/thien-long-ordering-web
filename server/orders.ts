@@ -4,6 +4,7 @@ import type { VercelRequest, VercelResponse } from '../api/index.js';
 import { choosable, inStock, itemGroups, openCategoryNames } from './catalog.js';
 import { couponInput, orderInput, phoneKey } from './contracts.js';
 import { insertOnce, sql } from './db.js';
+import { addressLines, areaOf, feeFor } from './delivery.js';
 import { refuse } from './errors.js';
 import { computeETag, ifNoneMatchSatisfied } from './etag.js';
 import { priceOptions, type Option } from './options.js';
@@ -86,6 +87,12 @@ async function tableToCookFor(id: string, now: Date) {
   return table as { id: string; name: string; phone: string; status: string; reserved_at: Date } | undefined;
 }
 
+/** For a guest at home the kitchen's time and the driver's go together. */
+const withDriver = <T extends { preparationMinutes: number }>(shop: T, minutes: number): T => ({ ...shop, preparationMinutes: shop.preparationMinutes + minutes });
+/** When the kitchen has to be done: so long before a wanted time as the driver needs. */
+const readyBy = (requested: Date | null, onTheWay: number, preparationMinutes: number, now: Date) =>
+  requested ? new Date(+requested - onTheWay * MINUTE) : new Date(+now + preparationMinutes * MINUTE);
+
 const placeOrder: Route = async (req, res, { limit }) => {
   const parsed = orderInput.safeParse(req.body);
   if (!parsed.success) return refuse(res, 400, 'Invalid order');
@@ -114,13 +121,17 @@ const placeOrder: Route = async (req, res, { limit }) => {
   const now = new Date();
   const shop = await readShop();
   if (input.mode === 'table' && !shop.tableOrders) return refuse(res, 409, 'Table orders are off', 'table-off');
+  const area = input.mode === 'delivery' && shop.delivery ? areaOf(shop.deliveryAreas, input.zip) : undefined;
+  if (input.mode === 'delivery' && !area)
+    return refuse(res, 409, 'No delivery to this address', shop.delivery && shop.deliveryAreas.length ? 'delivery-area' : 'delivery-off');
+  const onTheWay = area?.minutes ?? 0;
   const table = input.mode === 'booking' ? await tableToCookFor(input.booking, now) : undefined;
   if (input.mode === 'booking' && !table) return refuse(res, 409, 'Booking is not open for dishes', 'booking');
   const requested = table?.reserved_at ?? ('pickupAt' in input && input.pickupAt ? new Date(input.pickupAt) : null);
   if (table) {
     if (!shop.accepting) return refuse(res, 409, 'Not accepting orders', 'off');
   } else if (requested) {
-    if (!pickupOffered(shop, requested, now)) return refuse(res, 409, 'Pickup time unavailable', 'pickup-time');
+    if (!pickupOffered(withDriver(shop, onTheWay), requested, now)) return refuse(res, 409, 'Pickup time unavailable', 'pickup-time');
   } else {
     const closed = closedReason(shop, now);
     if (closed) return refuse(res, 409, 'Not accepting orders', closed);
@@ -130,7 +141,7 @@ const placeOrder: Route = async (req, res, { limit }) => {
   if (!priced) return;
 
   const { name, phone } = table ?? input;
-  const orderMode = table || input.mode === 'table' ? 'table' : 'pickup';
+  const orderMode = table || input.mode === 'table' ? 'table' : area ? 'delivery' : 'pickup';
   const basket = { ...berlinParts(now), orderMode, lines: priced.basket } as const;
   const promos = await promotionsFor(phone || null, await activePromotions());
   let best = pickAutoPromotion(promos, basket);
@@ -141,7 +152,11 @@ const placeOrder: Route = async (req, res, { limit }) => {
   }
 
   const discount = best?.discountCents ?? 0;
-  const total = subtotalOf(priced.basket) - discount;
+  const subtotal = subtotalOf(priced.basket);
+  if (area && subtotal < area.minOrderCents)
+    return refuse(res, 409, 'Below the minimum order value', 'delivery-minimum', { minOrderCents: area.minOrderCents });
+  const fee = area ? feeFor(area, subtotal) : null;
+  const total = subtotal - discount + (fee ?? 0);
   // A price went up or an offer ended while the page was open: the guest has to see the new total before paying it.
   if (expectedCents !== undefined && total > expectedCents)
     return refuse(res, 409, 'Total has changed', 'total', { totalCents: total });
@@ -151,8 +166,9 @@ const placeOrder: Route = async (req, res, { limit }) => {
     await sql`SELECT MAX(number) AS last FROM orders WHERE tenant_id=${tenantId()} AND created_at>=${berlinDayRangeUtc(berlinDate(now)).start}`;
   // Dishes for a table nobody has confirmed yet wait for that answer.
   const accepted = shop.autoAccept && (!table || table.status === 'confirmed');
-  const due = accepted ? (requested ?? new Date(+now + shop.preparationMinutes * MINUTE)) : null;
-  await insertOnce`INSERT INTO orders(id,number,idempotency_key,request_hash,customer_name,phone,address,table_number,note,items,total_cents,discount_cents,promotion_id,status,created_at,requested_at,accepted_at,due_at,reservation_id,tenant_id) VALUES(${id},${Number(last ?? 0) + 1},${input.key},${hash},${name},${phone},${input.address},${input.tableNumber ?? null},${input.note},${JSON.stringify(priced.lines)},${total},${discount},${best?.promo.id ?? null},${accepted ? 'PREPARING' : 'NEW'},${now},${requested},${accepted ? now : null},${due},${table?.id ?? null},${tenantId()})`;
+  const due = accepted ? readyBy(requested, onTheWay, shop.preparationMinutes, now) : null;
+  const address = input.mode === 'delivery' && area ? addressLines(input, area) : input.address;
+  await insertOnce`INSERT INTO orders(id,number,idempotency_key,request_hash,customer_name,phone,address,table_number,note,items,total_cents,discount_cents,promotion_id,status,created_at,requested_at,accepted_at,due_at,reservation_id,delivery_fee_cents,delivery_minutes,tenant_id) VALUES(${id},${Number(last ?? 0) + 1},${input.key},${hash},${name},${phone},${address},${input.tableNumber ?? null},${input.note},${JSON.stringify(priced.lines)},${total},${discount},${best?.promo.id ?? null},${accepted ? 'PREPARING' : 'NEW'},${now},${requested},${accepted ? now : null},${due},${table?.id ?? null},${fee},${onTheWay},${tenantId()})`;
   const [row] =
     await sql`SELECT id,number,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,due_at,request_hash FROM orders WHERE idempotency_key=${input.key} AND tenant_id=${tenantId()}`;
   if (row.request_hash !== hash) return refuse(res, 409, 'Idempotency conflict');
@@ -170,7 +186,7 @@ const lookupOrder: Route = async (req, res, { limit }) => {
   if (!parsed.success) return refuse(res, 400, 'Invalid order ID');
   if (!(await limit('orderLookup'))) return;
   const [o] =
-    await sql`SELECT id,number,items,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,table_number,(SELECT party_size FROM reservations WHERE id=reservation_id) AS guests,created_at,requested_at,due_at,cancel_reason FROM orders WHERE id=${parsed.data} AND tenant_id=${tenantId()}`;
+    await sql`SELECT id,number,items,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,table_number,(SELECT party_size FROM reservations WHERE id=reservation_id) AS guests,delivery_fee_cents,delivery_minutes,left_at,created_at,requested_at,due_at,cancel_reason FROM orders WHERE id=${parsed.data} AND tenant_id=${tenantId()}`;
   if (!o) return refuse(res, 404, 'Order not found');
   return res.json({
     id: o.id,
@@ -184,6 +200,7 @@ const lookupOrder: Route = async (req, res, { limit }) => {
     createdAt: o.created_at,
     requestedAt: o.requested_at,
     dueAt: o.due_at,
+    ...(o.delivery_fee_cents === null ? {} : { deliveryFeeCents: Number(o.delivery_fee_cents), deliveryMinutes: Number(o.delivery_minutes), leftAt: o.left_at }),
     cancelReason: o.cancel_reason,
     items: (o.items as Line[]).map((x) => ({
       name: x.name,
@@ -193,9 +210,12 @@ const lookupOrder: Route = async (req, res, { limit }) => {
   });
 };
 
-const pickupTimes: Route = async (_req, res) => {
+/** Times a guest may choose: to come and collect or, with a postcode, for the driver to arrive. */
+const pickupTimes: Route = async (req, res) => {
   const shop = await readShop();
-  return res.json({ days: pickupDays(shop) });
+  if (req.query.zip === undefined) return res.json({ days: pickupDays(shop) });
+  const area = shop.delivery ? areaOf(shop.deliveryAreas, String(req.query.zip)) : undefined;
+  return res.json({ days: area ? pickupDays(withDriver(shop, area.minutes)) : [] });
 };
 
 const refuseCoupon = (res: VercelResponse, problem: Exclude<ReturnType<typeof redeemCoupon>, Offer>) =>
@@ -221,7 +241,7 @@ const listOrders: Route = async (req, res) =>
   sendPolled(
     req,
     res,
-    await sql`SELECT id,number,customer_name,phone,address,table_number AS "tableNumber",(SELECT party_size FROM reservations WHERE id=reservation_id) AS guests,note,items,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,created_at,requested_at,accepted_at,due_at,cancel_reason FROM orders WHERE tenant_id=${tenantId()} AND (status IN ('NEW','PREPARING','READY') OR id IN (SELECT id FROM orders WHERE tenant_id=${tenantId()} ORDER BY created_at DESC LIMIT 200)) ORDER BY created_at DESC`,
+    await sql`SELECT id,number,customer_name,phone,address,table_number AS "tableNumber",(SELECT party_size FROM reservations WHERE id=reservation_id) AS guests,note,items,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,delivery_fee_cents,delivery_minutes,left_at,created_at,requested_at,accepted_at,due_at,cancel_reason FROM orders WHERE tenant_id=${tenantId()} AND (status IN ('NEW','PREPARING','READY') OR id IN (SELECT id FROM orders WHERE tenant_id=${tenantId()} ORDER BY created_at DESC LIMIT 200)) ORDER BY created_at DESC`,
   );
 
 const orderPatch = z
@@ -234,15 +254,19 @@ const orderPatch = z
     minutes: z.number().int().min(1).max(600).optional(),
     /** Shown to the guest when the order is refused or cancelled. */
     reason: z.string().trim().max(300).optional(),
+    /** The driver has left with it. */
+    left: z.literal(true).optional(),
   })
-  .refine((x) => x.status || x.minutes);
+  .refine((x) => (x.left ? !x.status && !x.minutes : x.status || x.minutes));
 
 export async function moveOrder(change: z.infer<typeof orderPatch>, now = new Date()) {
   const [order] =
-    await sql`SELECT status,requested_at,accepted_at,due_at,cancel_reason,promotion_id,reservation_id FROM orders WHERE id=${change.id} AND tenant_id=${tenantId()}`;
+    await sql`SELECT status,requested_at,accepted_at,due_at,cancel_reason,promotion_id,reservation_id,delivery_fee_cents,delivery_minutes,left_at FROM orders WHERE id=${change.id} AND tenant_id=${tenantId()}`;
   if (!order) return 'missing' as const;
   if (change.from && change.from !== order.status) return 'stale' as const;
-  const status = change.status ?? order.status;
+  // Only what is being made or ready can be taken along.
+  if (change.left && (order.delivery_fee_cents === null || !['PREPARING', 'READY'].includes(order.status))) return 'stale' as const;
+  const status = change.left ? 'READY' : (change.status ?? order.status);
   const waiting = status === 'NEW';
   const { preparationMinutes } = await readShop();
   const accepted = waiting ? null : (order.accepted_at ?? (status === 'CANCELLED' ? null : now));
@@ -251,9 +275,10 @@ export async function moveOrder(change: z.infer<typeof orderPatch>, now = new Da
     : change.minutes
       ? new Date(+now + change.minutes * MINUTE)
       : (order.due_at ??
-        (status === 'CANCELLED' ? null : (order.requested_at ?? new Date(+now + preparationMinutes * MINUTE))));
+        (status === 'CANCELLED' ? null : readyBy(order.requested_at, Number(order.delivery_minutes), preparationMinutes, now)));
+  const left = change.left ? now : ['READY', 'DONE'].includes(status) ? order.left_at : null;
   const reason = status === 'CANCELLED' ? (change.reason ?? order.cancel_reason) : '';
-  await sql`UPDATE orders SET status=${status},accepted_at=${accepted},due_at=${due},cancel_reason=${reason} WHERE id=${change.id} AND tenant_id=${tenantId()}`;
+  await sql`UPDATE orders SET status=${status},accepted_at=${accepted},due_at=${due},left_at=${left},cancel_reason=${reason} WHERE id=${change.id} AND tenant_id=${tenantId()}`;
   const refused = status === 'CANCELLED';
   // Whoever cooks for a table means to have the guests: the booking is confirmed with its dishes.
   if (order.reservation_id && !waiting && !refused)
