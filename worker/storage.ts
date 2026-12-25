@@ -33,6 +33,17 @@ function seedMenu(db: SqlStorage) {
   }
 }
 
+// Rebuild a table that other tables point to. DROP counts every row pointing at it as broken, and SQLite takes that
+// back only when the rows return to a table of the same name. Renaming a filled copy into place does not count: the
+// commit then fails and the whole upgrade is undone. So the rows wait in a plain copy and move back.
+function rebuildParent(db: SqlStorage, table: string, create: string, columns: string) {
+  db.exec(`CREATE TABLE ${table}_old AS SELECT ${columns} FROM ${table}`);
+  db.exec(`DROP TABLE ${table}`);
+  db.exec(create);
+  db.exec(`INSERT INTO ${table}(${columns}) SELECT ${columns} FROM ${table}_old`);
+  db.exec(`DROP TABLE ${table}_old`);
+}
+
 const active = new AsyncLocalStorage<DurableObjectStorage>();
 export function initialize(storage: DurableObjectStorage) {
   const db = storage.sql;
@@ -125,7 +136,7 @@ export function initialize(storage: DurableObjectStorage) {
       // the same category name, page/post slug or idempotency key. SQLite cannot alter an inline
       // PRIMARY KEY / UNIQUE, so each affected table is rebuilt (create new → copy → drop → rename).
       // Every referenced id is preserved, and defer_foreign_keys postpones the page_blocks→pages check
-      // to commit, so the drop/rename is safe whether or not FK enforcement is on.
+      // to commit; pages, which has rows pointing at it, goes through rebuildParent.
       db.exec('PRAGMA defer_foreign_keys=ON');
 
       // menu_categories: PRIMARY KEY(name) → PRIMARY KEY(tenant_id,name)
@@ -171,13 +182,10 @@ export function initialize(storage: DurableObjectStorage) {
       db.exec('CREATE INDEX IF NOT EXISTS reservations_status ON reservations(status)');
 
       // pages: slug UNIQUE → UNIQUE(tenant_id,slug). page_blocks.page_id→pages(id) stays valid (ids kept).
-      db.exec("CREATE TABLE pages_new(id CHAR(36) PRIMARY KEY,slug VARCHAR(80) NOT NULL,title TEXT NOT NULL," +
+      rebuildParent(db, 'pages', "CREATE TABLE pages(id CHAR(36) PRIMARY KEY,slug VARCHAR(80) NOT NULL,title TEXT NOT NULL," +
         "seo_title TEXT,seo_description TEXT,status VARCHAR(16) NOT NULL DEFAULT 'draft',published TEXT," +
-        "updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),tenant_id TEXT,UNIQUE(tenant_id,slug))");
-      db.exec('INSERT INTO pages_new(id,slug,title,seo_title,seo_description,status,published,updated_at,tenant_id) ' +
-        'SELECT id,slug,title,seo_title,seo_description,status,published,updated_at,tenant_id FROM pages');
-      db.exec('DROP TABLE pages');
-      db.exec('ALTER TABLE pages_new RENAME TO pages');
+        "updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),tenant_id TEXT,UNIQUE(tenant_id,slug))",
+        'id,slug,title,seo_title,seo_description,status,published,updated_at,tenant_id');
 
       // posts: slug UNIQUE → UNIQUE(tenant_id,slug); keep FK cover_media_id→media(id).
       db.exec("CREATE TABLE posts_new(id CHAR(36) PRIMARY KEY,slug VARCHAR(120) NOT NULL,title TEXT NOT NULL," +
@@ -247,8 +255,8 @@ export function initialize(storage: DurableObjectStorage) {
       // tables, so no row can be orphaned (NULL) or point at a tenant that doesn't exist. SQLite can't
       // ALTER-add NOT NULL or an FK, so each table is rebuilt (create _new -> copy -> drop -> rename) with
       // its existing columns, CHECKs, UNIQUEs and other FKs preserved. defer_foreign_keys=ON defers FK
-      // checks to COMMIT so parents (media, pages) can be rebuilt in place; no FK uses ON DELETE CASCADE, so
-      // dropping a parent can't cascade-delete children. Validated statement-for-statement on a copy of the
+      // checks to COMMIT so parents (media, pages) can be rebuilt with rebuildParent; no FK uses ON DELETE
+      // CASCADE, so dropping a parent can't cascade-delete children. Validated statement-for-statement on a copy of the
       // live DB (counts identical, foreign_key_check empty, integrity_check ok) before shipping. Any stray
       // NULL tenant_id is backfilled to the flagship tenant first so the NOT NULL rebuild can't fail.
       db.exec('PRAGMA defer_foreign_keys=ON');
@@ -286,10 +294,8 @@ export function initialize(storage: DurableObjectStorage) {
       db.exec('CREATE INDEX IF NOT EXISTS reservations_at ON reservations(reserved_at)');
       db.exec('CREATE INDEX IF NOT EXISTS reservations_status ON reservations(status)');
 
-      db.exec("CREATE TABLE pages_new(id CHAR(36) PRIMARY KEY,slug VARCHAR(80) NOT NULL,title TEXT NOT NULL,seo_title TEXT,seo_description TEXT,status VARCHAR(16) NOT NULL DEFAULT 'draft',published TEXT,updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),tenant_id TEXT NOT NULL,UNIQUE(tenant_id,slug),FOREIGN KEY(tenant_id) REFERENCES tenants(id))");
-      db.exec('INSERT INTO pages_new(id,slug,title,seo_title,seo_description,status,published,updated_at,tenant_id) SELECT id,slug,title,seo_title,seo_description,status,published,updated_at,tenant_id FROM pages');
-      db.exec('DROP TABLE pages');
-      db.exec('ALTER TABLE pages_new RENAME TO pages');
+      rebuildParent(db, 'pages', "CREATE TABLE pages(id CHAR(36) PRIMARY KEY,slug VARCHAR(80) NOT NULL,title TEXT NOT NULL,seo_title TEXT,seo_description TEXT,status VARCHAR(16) NOT NULL DEFAULT 'draft',published TEXT,updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),tenant_id TEXT NOT NULL,UNIQUE(tenant_id,slug),FOREIGN KEY(tenant_id) REFERENCES tenants(id))",
+        'id,slug,title,seo_title,seo_description,status,published,updated_at,tenant_id');
 
       db.exec("CREATE TABLE posts_new(id CHAR(36) PRIMARY KEY,slug VARCHAR(120) NOT NULL,title TEXT NOT NULL,excerpt TEXT NOT NULL,body TEXT NOT NULL,cover_media_id CHAR(36),status VARCHAR(16) NOT NULL DEFAULT 'draft',seo_title TEXT NOT NULL,seo_description TEXT NOT NULL,published_at TEXT,updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),tenant_id TEXT NOT NULL,UNIQUE(tenant_id,slug),FOREIGN KEY(cover_media_id) REFERENCES media(id),FOREIGN KEY(tenant_id) REFERENCES tenants(id))");
       db.exec('INSERT INTO posts_new(id,slug,title,excerpt,body,cover_media_id,status,seo_title,seo_description,published_at,updated_at,tenant_id) SELECT id,slug,title,excerpt,body,cover_media_id,status,seo_title,seo_description,published_at,updated_at,tenant_id FROM posts');
@@ -297,10 +303,8 @@ export function initialize(storage: DurableObjectStorage) {
       db.exec('ALTER TABLE posts_new RENAME TO posts');
       db.exec('CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status,published_at)');
 
-      db.exec("CREATE TABLE media_new(id CHAR(36) PRIMARY KEY,filename VARCHAR(200) NOT NULL,mime VARCHAR(60) NOT NULL,bytes INT NOT NULL,width SMALLINT NOT NULL,height SMALLINT NOT NULL,alt TEXT NOT NULL,storage VARCHAR(8) NOT NULL DEFAULT 'db',data BLOB NOT NULL,created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),tenant_id TEXT NOT NULL,FOREIGN KEY(tenant_id) REFERENCES tenants(id))");
-      db.exec('INSERT INTO media_new(id,filename,mime,bytes,width,height,alt,storage,data,created_at,tenant_id) SELECT id,filename,mime,bytes,width,height,alt,storage,data,created_at,tenant_id FROM media');
-      db.exec('DROP TABLE media');
-      db.exec('ALTER TABLE media_new RENAME TO media');
+      rebuildParent(db, 'media', "CREATE TABLE media(id CHAR(36) PRIMARY KEY,filename VARCHAR(200) NOT NULL,mime VARCHAR(60) NOT NULL,bytes INT NOT NULL,width SMALLINT NOT NULL,height SMALLINT NOT NULL,alt TEXT NOT NULL,storage VARCHAR(8) NOT NULL DEFAULT 'db',data BLOB NOT NULL,created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),tenant_id TEXT NOT NULL,FOREIGN KEY(tenant_id) REFERENCES tenants(id))",
+        'id,filename,mime,bytes,width,height,alt,storage,data,created_at,tenant_id');
       db.exec('CREATE INDEX IF NOT EXISTS idx_media_created_at ON media(created_at)');
 
       db.exec('CREATE TABLE media_usage_new(media_id CHAR(36) NOT NULL,kind VARCHAR(32) NOT NULL,source_id VARCHAR(120) NOT NULL,tenant_id TEXT NOT NULL,PRIMARY KEY(media_id,kind,source_id),FOREIGN KEY(media_id) REFERENCES media(id),FOREIGN KEY(tenant_id) REFERENCES tenants(id))');
