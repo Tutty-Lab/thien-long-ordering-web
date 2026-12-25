@@ -26,6 +26,7 @@ import { resolveRequestId, logRequestError } from '../server/logger.js';
 import { computeETag, ifNoneMatchSatisfied } from '../server/etag.js';
 import { DEFAULT_TENANT_ID, DEFAULT_TENANT_SLUG, isSharedHost, normalizeHost, sanitizeTenantRef, runWithTenant, tenantId, type Tenant } from '../server/tenant.js';
 import { adminConfigured,equal,REMEMBER_SECONDS,session,SESSION_SECONDS,sessionCookie,valid } from '../server/security.js';
+import { isSignedOut, signOut } from '../server/signed-out.js';
 import { adminCookieName, matchesPassword, readCredential, replacePassword, signingKey } from '../server/admin-password.js';
 import { superadmin } from '../server/superadmin.js';
 import { visits } from '../server/visits.js';
@@ -74,9 +75,9 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
   // Admin auth runs inside the tenant scope: readCredential() is now tenant-scoped (per-tenant admin),
   // so it needs the tenant in context. authenticated is reused below for the rate-limit fingerprint.
   const cookieName=adminCookieName(tenant);
-  const token=adminAction||['session','visit'].includes(action)||action.startsWith('kitchen-')?req.cookies?.[cookieName]:undefined;
+  const token=adminAction||['session','logout','visit'].includes(action)||action.startsWith('kitchen-')?req.cookies?.[cookieName]:undefined;
   const credential=token&&secret.length>=32 ? await readCredential() : undefined;
-  const authenticated=!!token&&secret.length>=32&&valid(token,signingKey(secret,credential));
+  const authenticated=!!token&&secret.length>=32&&valid(token,signingKey(secret,credential))&&!await isSignedOut(token);
   if(action==='session'&&req.method==='GET')return res.status(200).json({authenticated});
   if(adminAction&&!authenticated)return fail(401,'Authentication required');
   // Reject a wrong Content-Type on mutating requests early (lenient: only when a type is present).
@@ -111,7 +112,7 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
   if(req.method==='POST'&&['reservations','contact'].includes(action)&&!await limit('publicForm',action))return;
   // Cross-tenant operator endpoints. They write explicit tenant ids, so the resolved tenant is irrelevant —
   // also for their quota, or naming another shop in the URL would buy extra login attempts.
-  if(await superadmin(req,res,{provisionSecret:config.PROVISION_SECRET||'',sessionSecret:secret,bootstrap:password,limit:(policy,scope)=>limit(policy,scope,'platform')}))return;
+  if(await superadmin(req,res,{provisionSecret:config.PROVISION_SECRET||'',sessionSecret:secret,bootstrap:password,metrics:options.metrics,limit:(policy,scope)=>limit(policy,scope,'platform')}))return;
   if(await feature(req,res))return;
   if(await kitchen(req,res,{secret,admin:authenticated,limit}))return;
   if(await ordering(req,res,{limit}))return;
@@ -137,7 +138,7 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
    res.setHeader('Set-Cookie',sessionCookie(cookieName,''));
    return res.json({ok:true});
   }
-  if(action==='logout'&&req.method==='POST'){res.setHeader('Set-Cookie',sessionCookie(cookieName,''));return res.json({ok:true})}
+  if(action==='logout'&&req.method==='POST'){if(authenticated)await signOut(token);res.setHeader('Set-Cookie',sessionCookie(cookieName,''));return res.json({ok:true})}
   if(action==='image'&&req.method==='GET'){
    // Ids are unique across shops and an <img> cannot name its shop, so the photo is found by id alone.
    const id=rowId.safeParse(req.query.id);if(!id.success)return fail(400,'Invalid image ID');
@@ -156,7 +157,6 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
   }
   if(action==='restaurant'&&req.method==='GET')return sendCacheable(publicShop(await readShop()));
   if(action==='manifest'&&req.method==='GET')return sendCacheable(manifest(await readShop(),req.query.app,req.query.tenant?'?tenant='+tenant.slug:''));
-  if(action==='admin-metrics'&&req.method==='GET')return res.json(options.metrics?.()??{});
   if(action==='admin-summary'&&req.method==='GET'){
    const parsed=z.iso.date().safeParse(req.query.date);if(!parsed.success)return fail(400,'Invalid date');
    const {start,end}=berlinDayRangeUtc(parsed.data);

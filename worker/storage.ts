@@ -454,6 +454,11 @@ export function initialize(storage: DurableObjectStorage) {
       db.exec('CREATE INDEX orders_reservation_idx ON orders(reservation_id) WHERE reservation_id IS NOT NULL');
       db.exec('INSERT INTO migrations VALUES (19)');
     }
+    if (version < 20) {
+      // Sessions that were signed out before they ran out, as hashes.
+      db.exec('CREATE TABLE signed_out(token TEXT PRIMARY KEY,expires_at TEXT NOT NULL) WITHOUT ROWID');
+      db.exec('INSERT INTO migrations VALUES (20)');
+    }
   });
 }
 

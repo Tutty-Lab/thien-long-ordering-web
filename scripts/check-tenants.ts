@@ -228,8 +228,21 @@ try {
   await call('deprovision-tenant', { cookie: boss, body: { id: 'frueh', confirm: 'frueh' } });
 
   // --- Sign-out and brute force: naming a shop in the URL must not buy extra attempts ---
-  assert.match((await call('super-logout', { cookie: boss, body: {} })).setCookie, /^tl_super=;.*Max-Age=0$/);
+  // A copy of the cookie is worthless afterwards; other sessions of the same shop stay.
+  const phone = await signIn(bootstrap), laptop = await signIn(bootstrap);
+  assert.match((await call('logout', { cookie: phone, body: {} })).setCookie, /^tl_admin=;.*Max-Age=0$/);
+  assert.deepEqual([await signedIn(phone), await signedIn(laptop)], [false, true]);
+  await call('admin-orders', { cookie: phone, expected: 401 });
+  await call('logout', { cookie: phone, body: {} });
+  await call('logout', { cookie: 'tl_admin=made.up', body: {} });
+  // How busy the platform is concerns the operator, not a shop.
+  await call('super-metrics', { cookie: laptop, expected: 401 });
+  await call('admin-metrics', { cookie: laptop, expected: 401 });
+  assert((await call('super-metrics', { cookie: boss })).data.total > 0);
   await call('tenants', { method: 'POST', cookie: boss, body: {}, expected: 405 });
+  assert.match((await call('super-logout', { cookie: boss, body: {} })).setCookie, /^tl_super=;.*Max-Age=0$/);
+  assert.equal((await call('super-session', { cookie: boss })).data.authenticated, false);
+  await call('tenants', { cookie: boss, expected: 401 });
   for (let i = 0; i < 8; i++) await call('super-login', { body: { secret: 'x' }, expected: 401 });
   await call('super-login&tenant=thien-long', { body: { secret: operator }, expected: 429 });
   console.log(JSON.stringify({ check: 'tenants', pass: true }));

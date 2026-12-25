@@ -18,6 +18,7 @@ import {
   tenantPatch,
   updateTenant,
 } from './tenants.js';
+import { isSignedOut, signOut } from './signed-out.js';
 import { waitingShops } from './waiting.js';
 
 const SUPER_COOKIE = 'tl_super';
@@ -26,6 +27,8 @@ type Context = {
   provisionSecret: string;
   sessionSecret: string;
   bootstrap: string;
+  /** Requests to the whole platform since it last started. */
+  metrics?: () => Record<string, number>;
   limit: (policy: RateLimitPolicyName, scope?: string) => Promise<boolean>;
 };
 type Route = (req: VercelRequest, res: VercelResponse, ctx: Context) => Promise<unknown>;
@@ -40,12 +43,12 @@ const superKey = (ctx: Context) =>
 
 // The operator is either the /superadmin page (signed cookie) or a script (Bearer PROVISION_SECRET).
 // A shop's own admin session never passes: a shop owner must not create or manage other shops.
-function isSuperadmin(req: VercelRequest, ctx: Context) {
+async function isSuperadmin(req: VercelRequest, ctx: Context) {
   if (!configured(ctx)) return false;
   const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (bearer && equal(bearer, ctx.provisionSecret)) return true;
   const token = req.cookies?.[SUPER_COOKIE];
-  return !!token && valid(token, superKey(ctx));
+  return !!token && valid(token, superKey(ctx)) && !(await isSignedOut(token));
 }
 
 // `reason` is the machine-readable part the /superadmin page translates; `message` stays for scripts.
@@ -67,7 +70,7 @@ async function target(req: VercelRequest, res: VercelResponse) {
 const open: Record<string, Partial<Record<string, Route>>> = {
   'super-session': {
     GET: async (req, res, ctx) =>
-      res.json({ authenticated: isSuperadmin(req, ctx), configured: configured(ctx) }),
+      res.json({ authenticated: await isSuperadmin(req, ctx), configured: configured(ctx) }),
   },
   'super-login': {
     POST: async (req, res, ctx) => {
@@ -79,7 +82,9 @@ const open: Record<string, Partial<Record<string, Route>>> = {
     },
   },
   'super-logout': {
-    POST: async (_req, res) => {
+    POST: async (req, res, ctx) => {
+      const token = req.cookies?.[SUPER_COOKIE];
+      if (token && configured(ctx) && valid(token, superKey(ctx))) await signOut(token);
       res.setHeader('Set-Cookie', sessionCookie(SUPER_COOKIE, ''));
       return res.json({ ok: true });
     },
@@ -90,6 +95,7 @@ const operatorPush: Route = (req, res) => push(req, res, null);
 
 const guarded: Record<string, Partial<Record<string, Route>>> = {
   tenants: { GET: async (_req, res) => res.json(await listTenants()) },
+  'super-metrics': { GET: async (_req, res, ctx) => res.json(ctx.metrics?.() ?? {}) },
   'super-waiting': { GET: async (_req, res) => res.json(await waitingShops()) },
   'super-push': { GET: operatorPush, POST: operatorPush, DELETE: operatorPush },
   'provision-tenant': {
@@ -186,7 +192,7 @@ export async function superadmin(req: VercelRequest, res: VercelResponse, ctx: C
   const action = String(req.query.action || '');
   const routes = Object.hasOwn(open, action) ? open : Object.hasOwn(guarded, action) ? guarded : null;
   if (!routes) return false;
-  if (routes === guarded && !isSuperadmin(req, ctx)) {
+  if (routes === guarded && !(await isSuperadmin(req, ctx))) {
     refuse(res, 401, 'Authentication required');
     return true;
   }
