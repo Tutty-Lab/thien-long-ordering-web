@@ -76,6 +76,12 @@ export function pickupDays(rules: OrderingRules, now = new Date()): { date: stri
   return days;
 }
 
+/** A guest who chose the first free time still gets it when paying took a few minutes. */
+const PICKUP_GRACE = 10 * MINUTE;
+/** Whether a pickup time is on offer, or was a moment ago when the guest chose it. */
+export const pickupOffered = (rules: OrderingRules, time: Date, now = new Date()) =>
+  [now, new Date(+now - PICKUP_GRACE)].some((at) => pickupDays(rules, at).some((day) => day.times.includes(time.toISOString())));
+
 /** When ordering opens again after a pause, a holiday or closing time. Null while the shop is switched off. */
 export function opensAt(rules: OrderingRules, now = new Date()): string | null {
   if (!rules.accepting) return null;

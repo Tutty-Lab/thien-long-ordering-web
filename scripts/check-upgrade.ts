@@ -93,6 +93,9 @@ try {
     const after = await everything(sql);
     assert.ok(after.migrations.length > before.migrations.length, 'the upgrade went through');
     assert.deepEqual(await sql('PRAGMA foreign_key_check'), []);
+    // Off the menu is `hidden` now, and `available` says whether a dish is sold out.
+    before.menu_items.find((x) => x.id === 'tee-001')!.available = 1;
+    assert.deepEqual(after.menu_items.map((x) => [x.id, x.hidden]).sort(), [['suppen-001', 0], ['tee-001', 1]]);
     for (const [table, rows] of Object.entries(before))
       for (const row of rows) {
         const kept = after[table].some((x) => Object.keys(row).every((k) => !(k in x) || isDeepStrictEqual(x[k], row[k])));

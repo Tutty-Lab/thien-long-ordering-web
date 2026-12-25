@@ -204,6 +204,14 @@ try {
   assert.equal((await order({ coupon: 'nope' }, 400)).reason, 'coupon-invalid');
   const cheap = await order({ coupon: 'mittag10' });
   assert.equal(Math.round(cheap.discount * 100), Math.round(plain.price * 2 * 10));
+  // Once per guest: the number counts however it is typed, and the page does not promise what the order may not get.
+  const once = { ...promo, id: 'once', percent: 50, min_order_cents: 0, oncePerCustomer: true, display: 'always', coupon: '' };
+  await admin('admin-promotions', { body: once, expected: 201 });
+  assert.ok(!(await shop('promotions')).some((x: { id: string }) => x.id === 'once'));
+  const discounts = [];
+  for (const phone of ['0170 1111111', '+49 170 111-1111', '0170 1111112']) discounts.push((await order({ phone })).discount);
+  assert.deepEqual(discounts.map((x) => x > 0), [true, false, true]);
+  await admin('admin-promotions', { method: 'PATCH', body: { id: 'once', active: false } });
 
   // --- The owner accepts, changes the time, refuses ---
   type Order = Record<string, any>;

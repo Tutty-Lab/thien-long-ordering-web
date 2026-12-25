@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { closedReason, opensAt, pickupDays, type OrderingRules } from '../server/ordering.js';
+import { closedReason, opensAt, pickupDays, pickupOffered, type OrderingRules } from '../server/ordering.js';
 import { redeemCoupon, type Promotion } from '../server/promotions.js';
 import { availabilityInput, restaurantInput, settingsPatch } from '../server/admin-contracts.js';
-import { orderInput } from '../server/contracts.js';
+import { orderInput, phoneKey } from '../server/contracts.js';
 
 const week = (...windows: [string, string][]) => Array(7).fill(windows);
 const rules: OrderingRules = {
@@ -102,4 +102,26 @@ test('new settings are optional and checked', () => {
   const order = { key: 'c9bf9e57-1685-4c89-bafb-ff5af830be8a', name: 'An', phone: '0123456789', items: [{ id: 'a', quantity: 1 }] };
   assert.ok(orderInput.safeParse({ ...order, pickupAt: '2026-12-26T11:30:00.000Z', coupon: 'X' }).success);
   assert.equal(orderInput.safeParse({ ...order, pickupAt: 'soon' }).success, false);
+});
+
+test('a pickup time stays good for ten minutes, also across midnight', () => {
+  const open = { ...rules, acceptSchedule: week(['00:00', '23:45']), orderAhead: 1 };
+  const last = (now: Date) => at(pickupDays(open, now).at(-1)!.times.at(-1)!);
+  const noon = at('2027-01-13T11:00:00Z');
+  const first = at(pickupDays(open, noon)[0].times[0]);
+  assert.equal(pickupOffered(open, first, at('2027-01-13T11:08:00Z')), true);
+  assert.equal(pickupOffered(open, first, at('2027-01-13T11:30:00Z')), false);
+  // 00:01 in Berlin: the new day has just begun, and every time it offers can be chosen.
+  const night = at('2027-01-13T23:01:00Z');
+  for (const day of pickupDays(open, night)) for (const time of day.times) assert.equal(pickupOffered(open, at(time), night), true, time);
+  assert.equal(pickupOffered(open, last(noon), night), false, 'the day before is over');
+});
+
+test('phone numbers: digits decide, not the way they are typed', () => {
+  const same = ['0170 1111111', '01701111111', '0170-1111111', '(0170) 111 11 11', '+49 170 1111111', '+49 (0)170 1111111', '0049 170 1111111'];
+  assert.deepEqual([...new Set(same.map(phoneKey))], ['01701111111']);
+  assert.notEqual(phoneKey('0170 1111112'), phoneKey(same[0]));
+  const order = (phone: string) =>
+    orderInput.safeParse({ key: '62f46340-b45a-49a2-9387-2f6af2dfd600', name: 'Gast', phone, items: [{ id: '1', quantity: 1 }] }).success;
+  assert.deepEqual([...same, '07321 12', 'egal egal', '123456'].map(order), [...same.map(() => true), true, false, false]);
 });

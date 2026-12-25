@@ -18,11 +18,11 @@ import { berlinHour,berlinDayRangeUtc } from '../server/promotions.js';
 import { push } from '../server/push.js';
 import { manifest,publicShop,readShop } from '../server/shop.js';
 import { sql, insertOnce, recordHit } from '../server/db.js';
-import { RATE_LIMIT_POLICIES, type RateLimitPolicyName } from '../server/rate-limit-policies.js';
+import { RATE_LIMIT_POLICIES, visitorOf, type RateLimitPolicyName } from '../server/rate-limit-policies.js';
 import { errorBody, SECURITY_HEADERS, typeForStatus } from '../server/errors.js';
 import { resolveRequestId, logRequestError } from '../server/logger.js';
 import { computeETag, ifNoneMatchSatisfied } from '../server/etag.js';
-import { DEFAULT_TENANT_ID, DEFAULT_TENANT_SLUG, normalizeHost, sanitizeTenantRef, runWithTenant, tenantId, type Tenant } from '../server/tenant.js';
+import { DEFAULT_TENANT_ID, DEFAULT_TENANT_SLUG, isSharedHost, normalizeHost, sanitizeTenantRef, runWithTenant, tenantId, type Tenant } from '../server/tenant.js';
 import { adminConfigured,equal,REMEMBER_SECONDS,session,SESSION_SECONDS,sessionCookie,valid } from '../server/security.js';
 import { adminCookieName, matchesPassword, readCredential, replacePassword, signingKey } from '../server/admin-password.js';
 import { superadmin } from '../server/superadmin.js';
@@ -45,16 +45,15 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
    return adminAction?fail(401,'Authentication required'):res.status(200).json({authenticated:false});
   if(!options.worker&&!process.env.DATABASE_URL)return fail(503,'Database unavailable');
   // --- Tenant resolution (Phase 1). An explicit override (x-tenant header / ?tenant=) wins and must
-  // name a live tenant (404 otherwise); else the Host maps to a tenant domain, falling back to the
-  // default tenant so existing single-tenant hosts keep working. A host miss never hard-fails. ---
+  // name a live tenant (404 otherwise); else the Host maps to a tenant domain. Only the shared hosts fall
+  // back to the default tenant: any other address belongs to a shop that is switched off, removed or not
+  // set up yet, and must not turn into the flagship and collect its orders. ---
   const tenantRef=sanitizeTenantRef(req.headers['x-tenant']??req.query.tenant);
   const findTenant=async(by:'ref'|'host',value:string):Promise<Tenant|null>=>{
-   try{
-    const rows=by==='ref'
-     ? await sql`SELECT id,slug FROM tenants WHERE (slug=${value} OR id=${value}) AND active=true`
-     : await sql`SELECT id,slug FROM tenants WHERE domain=${value} AND active=true`;
-    return rows.length?{id:String(rows[0].id),slug:String(rows[0].slug)}:null;
-   }catch{return null;}
+   const rows=by==='ref'
+    ? await sql`SELECT id,slug FROM tenants WHERE (slug=${value} OR id=${value}) AND active=true`
+    : await sql`SELECT id,slug FROM tenants WHERE domain=${value} AND active=true`;
+   return rows.length?{id:String(rows[0].id),slug:String(rows[0].slug)}:null;
   };
   let tenant:Tenant;
   if(tenantRef){
@@ -63,7 +62,9 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
    tenant=found;
   }else{
    const host=normalizeHost(req.headers.host);
-   tenant=(host?await findTenant('host',host):null)??{id:DEFAULT_TENANT_ID,slug:DEFAULT_TENANT_SLUG};
+   const own=host?await findTenant('host',host):null;
+   if(!own&&host&&!isSharedHost(host))return fail(404,'Unknown tenant');
+   tenant=own??{id:DEFAULT_TENANT_ID,slug:DEFAULT_TENANT_SLUG};
   }
   res.setHeader('X-Tenant',tenant.slug);
   return await runWithTenant(tenant,async()=>{
@@ -80,7 +81,7 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
   if(['POST','PUT','PATCH','DELETE'].includes(req.method??'')&&req.body&&Object.keys(req.body).length>0&&contentType&&!/^application\/(json|x-www-form-urlencoded)/i.test(contentType))return res.status(415).json(errorBody('/request/unsupported-media-type','Content-Type must be application/json'));
   // Per-policy fixed windows (recordHit). Admin traffic is keyed by session + IP, public by IP;
   // each named policy carries its own limit + window so routes pick a tier instead of an ad-hoc bucket.
-  const clientIp=String(req.headers['x-real-ip']||'unknown');
+  const clientIp=visitorOf(String(req.headers['x-real-ip']||'unknown'));
   const rateFingerprint=authenticated&&token?('u:'+createHash('sha256').update(token).digest('hex').slice(0,16)+':ip:'+clientIp):('ip:'+clientIp);
   const limit=async(policy:RateLimitPolicyName,scope='',owner=tenant.id)=>{
    const {limit:max,message,windowSeconds}=RATE_LIMIT_POLICIES[policy];
@@ -283,8 +284,9 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
     return res.status(200).json({ok:true});
    }
   }
+  // The page takes these off the total it shows, so only what every guest gets on every order may be listed.
   if(action==='promotions'&&req.method==='GET'){
-   return res.json(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS "orderMode",display,days,from_time AS "fromTime",to_time AS "toTime",active FROM promotions WHERE active=true AND customer='any' AND display IN ('always','limited') AND type IN ('cart_percent','cart_amount') AND order_mode IN ('any','pickup') AND tenant_id=${tenantId()}`);
+   return res.json(await sql`SELECT id,name,description,type,percent,amount_cents,min_order_cents,order_mode AS "orderMode",display,days,from_time AS "fromTime",to_time AS "toTime",active FROM promotions WHERE active=true AND customer='any' AND once_per_customer=false AND display IN ('always','limited') AND type IN ('cart_percent','cart_amount') AND order_mode IN ('any','pickup') AND tenant_id=${tenantId()}`);
   }
   return res.status(action.startsWith('admin')?401:404).json(errorBody(action.startsWith('admin')?'/request/unauthorized':'/request/not-found','Not available'));
   });

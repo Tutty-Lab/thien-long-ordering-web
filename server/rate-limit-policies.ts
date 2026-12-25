@@ -15,9 +15,21 @@ export const RATE_LIMIT_POLICIES = {
   orderCreate: { limit: 10, windowSeconds: 300, message: 'Too many orders' },
   // Every table in the dining room reaches us through the shop's one Wi-Fi address.
   tableOrder: { limit: 40, windowSeconds: 300, message: 'Too many orders' },
-  // Guests keep their order page open, also several on one Wi-Fi; order ids cannot be guessed.
-  orderLookup: { limit: 600, windowSeconds: 300, message: 'Too many requests' },
+  // An open order page asks 20 times in this window, and a full dining room shares one Wi-Fi. Ids cannot be guessed.
+  orderLookup: { limit: 3000, windowSeconds: 300, message: 'Too many requests' },
   couponCheck: { limit: 20, windowSeconds: 600, message: 'Too many attempts' },
 } as const;
 
 export type RateLimitPolicyName = keyof typeof RATE_LIMIT_POLICIES;
+
+/** Who a limit counts. An IPv6 line has a whole /64 to itself, so a new address from it is still the same visitor. */
+export function visitorOf(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  const mapped = /^::ffff:([\d.]+)$/i.exec(ip);
+  if (mapped) return mapped[1];
+  const [head, tail] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const gap = tail === undefined ? [] : Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0');
+  return [...left, ...gap, ...right].slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':');
+}

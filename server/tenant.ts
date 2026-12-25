@@ -34,12 +34,17 @@ export function tenantId(): string {
 export function normalizeHost(host: string | string[] | undefined): string {
   const raw = Array.isArray(host) ? host[0] : host;
   const bare = (raw ?? '').toLowerCase().split(':')[0].trim();
-  return bare.replace(/^(?:admin|shop|www)\./, '');
+  return bare.replace(/\.$/, '').replace(/^(?:admin|shop|www)\./, '');
 }
 
-// An explicit tenant override (x-tenant header or ?tenant=) reduced to a safe slug/id charset,
-// so a hostile value can never reshape the lookup query.
+// Hosts that show the flagship without naming a shop: its own domains, deployments, a developer's machine.
+// src/lib/tenant.ts in the frontend holds the same list.
+const SHARED_HOSTS = /(^|\.)(thien-long\.de|thienlongparadies\.de|pages\.dev|workers\.dev|localhost)$|^[\d.]+$|^\[/;
+export const isSharedHost = (host: string) => SHARED_HOSTS.test(host);
+
+// An explicit tenant override (x-tenant header or ?tenant=), '' when there is none. A value that cannot
+// name a shop becomes '-', which no shop has: a typo is an unknown shop and never the flagship.
 export function sanitizeTenantRef(raw: string | string[] | undefined): string {
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  return (value ?? '').replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 64);
+  const value = (Array.isArray(raw) ? raw[0] : raw) ?? '';
+  return !value || /^[a-zA-Z0-9._-]{1,64}$/.test(value) ? value : '-';
 }

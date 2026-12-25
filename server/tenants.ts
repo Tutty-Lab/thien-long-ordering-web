@@ -6,7 +6,7 @@ import { mediaUrl } from './media-contract.js';
 import { closedReason } from './ordering.js';
 import { berlinDayRangeUtc } from './promotions.js';
 import { toShop } from './shop.js';
-import { DEFAULT_TENANT_ID, normalizeHost, type Tenant } from './tenant.js';
+import { DEFAULT_TENANT_ID, isSharedHost, normalizeHost, type Tenant } from './tenant.js';
 
 // What an operator types as a domain ("https://www.Pho-Viet.de/menu") reduced to the bare host the
 // resolver compares with. URL parsing also turns an umlaut domain into its punycode form, which is what
@@ -34,6 +34,8 @@ const domainField = z
 
 // Labels normalizeHost strips or that name the platform itself, so no shop may claim them.
 const RESERVED_SLUGS = ['admin', 'shop', 'www', 'api', 'superadmin'];
+// Shops are found by slug or id, so a slug must not look like an id.
+const ID = /^[0-9a-z]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 // Operator-facing input to stand up a new shop. `slug` is the stable public handle the tenant resolver
 // matches (?tenant= / x-tenant / Host→domain), so keep it shaped like a DNS label so it can double as a
@@ -44,7 +46,7 @@ export const provisionInput = z.object({
     .trim()
     .toLowerCase()
     .regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/, 'slug must be a DNS label')
-    .refine((slug) => !RESERVED_SLUGS.includes(slug), 'reserved slug'),
+    .refine((slug) => !RESERVED_SLUGS.includes(slug) && !ID.test(slug), 'reserved slug'),
   name: z.string().trim().min(2).max(120),
   domain: domainField.default(null),
   address: z.string().trim().max(300).default(''),
@@ -58,9 +60,11 @@ export type ProvisionResult =
 
 const newPassword = () => randomBytes(15).toString('base64url');
 
-// Two shops on one domain would make Host resolution ambiguous.
+// Two shops on one domain would make Host resolution ambiguous, and the shared hosts are the flagship's.
 async function domainTaken(domain: string | null, id: string) {
-  return !!domain && (await sql`SELECT 1 FROM tenants WHERE domain=${domain} AND id<>${id}`).length > 0;
+  if (!domain) return false;
+  if (id !== DEFAULT_TENANT_ID && isSharedHost(domain)) return true;
+  return (await sql`SELECT 1 FROM tenants WHERE domain=${domain} AND id<>${id}`).length > 0;
 }
 
 // Create a tenant and seed the rows a shop needs so its endpoints don't 500 before the operator has
@@ -139,8 +143,13 @@ export async function seedMenu(input: SeedMenuInput): Promise<SeedMenuResult> {
     const own = source + ':';
     const skip = own.length + 1;
     const prefix = target + ':';
+    // What an earlier copy left behind after its dishes were deleted. Categories of the same name stay as the owner has them.
+    await sql`DELETE FROM item_option_groups WHERE group_id IN (SELECT id FROM option_groups WHERE tenant_id=${target} AND instr(id,${prefix})=1)`;
+    await sql`DELETE FROM options WHERE group_id IN (SELECT id FROM option_groups WHERE tenant_id=${target} AND instr(id,${prefix})=1)`;
+    await sql`DELETE FROM option_groups WHERE tenant_id=${target} AND instr(id,${prefix})=1`;
     await sql`INSERT INTO menu_categories(tenant_id,name,hidden,schedule_enabled,days,from_time,to_time,position)
-      SELECT ${target},name,hidden,schedule_enabled,days,from_time,to_time,position FROM menu_categories WHERE tenant_id=${source}`;
+      SELECT ${target},name,hidden,schedule_enabled,days,from_time,to_time,position FROM menu_categories
+      WHERE tenant_id=${source} AND name NOT IN (SELECT name FROM menu_categories WHERE tenant_id=${target})`;
     await sql`INSERT INTO option_groups(id,tenant_id,name,min_select,max_select,position)
       SELECT ${prefix}||iif(instr(id,${own})=1,substr(id,${skip}),id),${target},name,min_select,max_select,position
       FROM option_groups WHERE tenant_id=${source}`;

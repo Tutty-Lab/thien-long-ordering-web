@@ -66,6 +66,8 @@ try {
   assert.equal(again.data.reason, 'slug-taken');
   const clash = await call('provision-tenant', { cookie: boss, body: { ...shop, slug: 'other' }, expected: 409 });
   assert.equal(clash.data.reason, 'domain-taken');
+  for (const domain of ['thienlongparadies.de', 'pho.thien-long.de', 'thien-long.pages.dev'])
+    assert.equal((await call('update-tenant', { cookie: boss, body: { id: 'pho-test', domain }, expected: 409 })).data.reason, 'domain-taken');
   assert.equal((await call('tenants', { cookie: boss })).data.length, 2, 'a refused shop leaves nothing behind');
 
   // --- One shop's session never opens another ---
@@ -170,8 +172,11 @@ try {
     legal: false,
     live: true,
   });
-  const byHost = async () =>
-    ((await (await worker.dispatchFetch('https://www.pho-test.de/api/index?action=restaurant')).json()) as { name: string }).name;
+  const visit = async (host: string) => {
+    const res = await worker.dispatchFetch('https://' + host + '/api/index?action=restaurant');
+    return res.ok ? ((await res.json()) as { name: string }).name : res.status;
+  };
+  const byHost = () => visit('www.pho-test.de');
   assert.equal(await byHost(), 'Phố Test');
   await call('update-tenant', { cookie: boss, body: { id: 'pho-test', name: 'Phố Mới' } });
   assert.equal(await byHost(), 'Phố Mới');
@@ -179,6 +184,10 @@ try {
   await call('update-tenant', { cookie: boss, body: { id: 'thien-long', active: false }, expected: 409 });
   await call('update-tenant', { cookie: boss, body: { id: 'pho-test', active: false } });
   await call('menu&tenant=pho-test', { expected: 404 });
+  // Its address, and any other nobody uses, must not turn into the flagship and take orders for it.
+  assert.deepEqual([await byHost(), await visit('nobody.example')], [404, 404]);
+  assert.deepEqual([await visit('thienlongparadies.de'), await visit('thien-long.pages.dev')], ['Thiên Long', 'Thiên Long']);
+  await call('menu&tenant=ph%C3%B6', { expected: 404 });
   assert.equal(
     (await call('enter-tenant', { cookie: boss, body: { id: 'pho-test' }, expected: 409 })).data.reason,
     'disabled',
@@ -203,6 +212,14 @@ try {
   await call('deprovision-tenant', { cookie: boss, body: { id: 'pho-test', confirm: 'pho-test' } });
   assert.equal((await call('tenants', { cookie: boss })).data.length, 1);
   assert.equal((await call('menu')).data.length, 348);
+  assert.equal(await byHost(), 404);
+
+  // --- A menu fits into a shop whose owner has already named a category ---
+  const early = (await call('provision-tenant', { cookie: boss, body: { slug: 'frueh', name: 'Früh' }, expected: 201 })).data;
+  const owner = await signIn(early.adminPassword, 'frueh');
+  await call('admin-categories&tenant=frueh', { cookie: owner, body: { name: 'Desserts' }, expected: 201 });
+  assert.equal((await call('seed-menu', { cookie: boss, body: { target: 'frueh' } })).data.items, 348);
+  await call('deprovision-tenant', { cookie: boss, body: { id: 'frueh', confirm: 'frueh' } });
 
   // --- Sign-out and brute force: naming a shop in the URL must not buy extra attempts ---
   assert.match((await call('super-logout', { cookie: boss, body: {} })).setCookie, /^tl_super=;.*Max-Age=0$/);

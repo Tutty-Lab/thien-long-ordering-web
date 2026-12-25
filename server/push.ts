@@ -114,6 +114,7 @@ export async function deliver(news: News[]) {
             Topic: message.page, // a newer notice replaces one the phone has not fetched yet
           },
           body: await encrypt(phone, JSON.stringify(message)),
+          redirect: 'manual', // only the push services' own hosts are allowed, so nothing may lead elsewhere
           signal: AbortSignal.timeout(10_000),
         });
         const answer = await response.text();

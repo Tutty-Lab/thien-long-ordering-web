@@ -369,7 +369,7 @@ export function initialize(storage: DurableObjectStorage) {
       db.exec('ALTER TABLE options ADD COLUMN available BOOLEAN NOT NULL DEFAULT TRUE');
       db.exec('ALTER TABLE options ADD COLUMN back_at TEXT');
       // Dishes switched off so far were off the menu altogether; "sold out" is new and stays visible.
-      db.exec('UPDATE menu_items SET hidden=1 WHERE available=0');
+      db.exec('UPDATE menu_items SET hidden=1,available=1 WHERE available=0');
       // The closing days the first shop already announces on its site.
       db.exec("UPDATE restaurant_settings SET holidays=? WHERE tenant_id='t0000000-0000-4000-8000-000000000001'",
         '[{"from":"2026-12-24","to":"2026-12-25","note":""},{"from":"2026-12-31","to":"2027-01-01","note":""}]');

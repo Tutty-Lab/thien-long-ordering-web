@@ -2,12 +2,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { VercelRequest, VercelResponse } from '../api/index.js';
 import { choosable, inStock, itemGroups, openCategoryNames } from './catalog.js';
-import { orderInput } from './contracts.js';
+import { orderInput, phoneKey } from './contracts.js';
 import { insertOnce, sql } from './db.js';
 import { errorBody, typeForStatus } from './errors.js';
 import { computeETag, ifNoneMatchSatisfied } from './etag.js';
 import { priceOptions, type Option } from './options.js';
-import { berlinDate, closedReason, pickupDays } from './ordering.js';
+import { berlinDate, closedReason, pickupDays, pickupOffered } from './ordering.js';
 import { berlinDayRangeUtc, berlinParts, pickAutoPromotion, redeemCoupon, type Promotion } from './promotions.js';
 import type { RateLimitPolicyName } from './rate-limit-policies.js';
 import { readShop } from './shop.js';
@@ -17,8 +17,6 @@ type Context = { limit: (policy: RateLimitPolicyName, scope?: string) => Promise
 type Route = (req: VercelRequest, res: VercelResponse, ctx: Context) => Promise<unknown>;
 
 const MINUTE = 60_000;
-/** A guest who chose the first free time still gets it when paying took a few minutes. */
-const PICKUP_GRACE = 10 * MINUTE;
 
 const orderStatus = z.enum(['NEW', 'PREPARING', 'READY', 'DONE', 'CANCELLED']);
 
@@ -51,8 +49,10 @@ const forEveryone = (p: Promotion) => p.customer === 'any' && !p.oncePerCustomer
 async function promotionsFor(phone: string | null, promos: Promotion[]) {
   if (promos.every(forEveryone)) return promos;
   if (!phone) return promos.filter(forEveryone);
-  const past: { promotion_id: string | null }[] =
-    await sql`SELECT DISTINCT promotion_id FROM orders WHERE phone=${phone} AND status<>'CANCELLED' AND tenant_id=${tenantId()}`;
+  const guest = phoneKey(phone);
+  const orders: { phone: string; promotion_id: string | null }[] =
+    await sql`SELECT DISTINCT phone,promotion_id FROM orders WHERE phone<>'' AND status<>'CANCELLED' AND tenant_id=${tenantId()}`;
+  const past = orders.filter((r) => phoneKey(r.phone) === guest);
   const returning = past.length > 0;
   const used = new Set(past.map((r) => r.promotion_id));
   return promos.filter(
@@ -88,8 +88,7 @@ const placeOrder: Route = async (req, res, { limit }) => {
   if (input.mode === 'table' && !shop.tableOrders) return refuse(res, 409, 'Table orders are off', 'table-off');
   const requested = 'pickupAt' in input && input.pickupAt ? new Date(input.pickupAt) : null;
   if (requested) {
-    const offered = pickupDays(shop, new Date(+now - PICKUP_GRACE)).flatMap((day) => day.times);
-    if (!offered.includes(requested.toISOString())) return refuse(res, 409, 'Pickup time unavailable', 'pickup-time');
+    if (!pickupOffered(shop, requested, now)) return refuse(res, 409, 'Pickup time unavailable', 'pickup-time');
   } else {
     const closed = closedReason(shop, now);
     if (closed) return refuse(res, 409, 'Not accepting orders', closed);
