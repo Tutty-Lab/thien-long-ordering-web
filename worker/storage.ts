@@ -416,6 +416,19 @@ export function initialize(storage: DurableObjectStorage) {
       db.exec("ALTER TABLE menu_items ADD COLUMN marks TEXT NOT NULL DEFAULT '[]'");
       db.exec('INSERT INTO migrations VALUES (15)');
     }
+    if (version < 16) {
+      // An order nobody answers: the guest is told after this many minutes (0: never), and before that the operator.
+      db.exec('ALTER TABLE restaurant_settings ADD COLUMN answer_minutes INTEGER NOT NULL DEFAULT 15 CHECK(answer_minutes BETWEEN 0 AND 120)');
+      db.exec('ALTER TABLE orders ADD COLUMN escalated_at TEXT');
+      db.exec("CREATE INDEX orders_waiting_idx ON orders(created_at) WHERE status='NEW'");
+      // The operator's own phones stand in the same list, without a shop.
+      db.exec('ALTER TABLE push_devices RENAME TO push_devices_old');
+      db.exec('CREATE TABLE push_devices(endpoint TEXT PRIMARY KEY,tenant_id TEXT REFERENCES tenants(id),p256dh TEXT NOT NULL,auth TEXT NOT NULL,seen_at TEXT NOT NULL)');
+      db.exec('INSERT INTO push_devices SELECT endpoint,tenant_id,p256dh,auth,seen_at FROM push_devices_old');
+      db.exec('DROP TABLE push_devices_old');
+      db.exec('CREATE INDEX push_devices_tenant_idx ON push_devices(tenant_id)');
+      db.exec('INSERT INTO migrations VALUES (16)');
+    }
   });
 }
 

@@ -171,6 +171,7 @@ try {
     allergens: false,
     hours: false,
     password: true,
+    alerts: false,
     legal: false,
     live: true,
   });

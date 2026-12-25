@@ -3,6 +3,7 @@ import type { VercelRequest, VercelResponse } from '../api/index.js';
 import { adminCookieName, readCredential, signingKey } from './admin-password.js';
 import { errorBody, typeForStatus } from './errors.js';
 import type { RateLimitPolicyName } from './rate-limit-policies.js';
+import { push } from './push.js';
 import { equal, session, sessionCookie, valid } from './security.js';
 import { runWithTenant, sanitizeTenantRef } from './tenant.js';
 import {
@@ -17,6 +18,7 @@ import {
   tenantPatch,
   updateTenant,
 } from './tenants.js';
+import { waitingShops } from './waiting.js';
 
 const SUPER_COOKIE = 'tl_super';
 
@@ -84,8 +86,12 @@ const open: Record<string, Partial<Record<string, Route>>> = {
   },
 };
 
+const operatorPush: Route = (req, res) => push(req, res, null);
+
 const guarded: Record<string, Partial<Record<string, Route>>> = {
   tenants: { GET: async (_req, res) => res.json(await listTenants()) },
+  'super-waiting': { GET: async (_req, res) => res.json(await waitingShops()) },
+  'super-push': { GET: operatorPush, POST: operatorPush, DELETE: operatorPush },
   'provision-tenant': {
     POST: async (req, res, ctx) => {
       if (!(await ctx.limit('provision', 'create'))) return true;

@@ -42,6 +42,7 @@ export const restaurantInput=z.object({name:z.string().trim().min(2).max(120),ad
  holidays:z.array(holiday).max(40).optional(),
  orderAhead:z.number().int().min(0).max(14).optional(),
  autoAccept:z.boolean().optional(),
+ answerMinutes:z.number().int().min(0).max(120).optional(),
  logo:z.union([z.literal(''),z.string().regex(/^\/api\/index\?action=media&id=[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/)]).optional(),
  accent:z.string().regex(/^(#[\da-f]{6})?$/i).optional(),
  tableOrders:z.boolean().optional(),

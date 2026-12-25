@@ -195,13 +195,15 @@ export async function listTenants(now = new Date()) {
     (SELECT COUNT(*) FROM menu_items m WHERE m.tenant_id=t.id AND m.hidden=0 AND m.allergens IS NULL) AS unstated,
     (SELECT COUNT(*) FROM orders o WHERE o.tenant_id=t.id) AS orders,
     (SELECT MAX(created_at) FROM orders o WHERE o.tenant_id=t.id) AS last_order_at,
+    (SELECT COUNT(*) FROM push_devices d WHERE d.tenant_id=t.id) AS phones,
     (SELECT COUNT(*) FROM admin_credentials c WHERE c.tenant_id=t.id) AS credentials,
     (SELECT COUNT(*) FROM pages p WHERE p.tenant_id=t.id AND p.slug IN ('impressum','datenschutz') AND p.published IS NOT NULL) AS legal_pages
     FROM tenants t LEFT JOIN restaurant_settings r ON r.tenant_id=t.id
     LEFT JOIN reservation_settings v ON v.tenant_id=t.id ORDER BY t.created_at`;
   const recent = await sql`SELECT tenant_id,COUNT(*) AS orders_30d,
     SUM(CASE WHEN status='DONE' THEN total_cents ELSE 0 END) AS revenue_30d_cents,
-    SUM(CASE WHEN created_at>=${today} THEN 1 ELSE 0 END) AS orders_today
+    SUM(CASE WHEN created_at>=${today} THEN 1 ELSE 0 END) AS orders_today,
+    SUM(CASE WHEN cancel_reason='no-answer' THEN 1 ELSE 0 END) AS missed_30d
     FROM orders WHERE created_at>=${month} GROUP BY tenant_id`;
   const byTenant = new Map<string, Record<string, unknown>>(
     recent.map((r: Record<string, unknown>) => [String(r.tenant_id), r]),
@@ -230,6 +232,7 @@ export async function listTenants(now = new Date()) {
       orders_today: Number(stats?.orders_today ?? 0),
       orders_30d: Number(stats?.orders_30d ?? 0),
       revenue_30d_cents: Number(stats?.revenue_30d_cents ?? 0),
+      missed_30d: Number(stats?.missed_30d ?? 0),
       last_order_at: r.last_order_at,
       setup: {
         contact: !!r.address && !!r.phone,
@@ -237,6 +240,7 @@ export async function listTenants(now = new Date()) {
         allergens: Number(r.menu_items) > 0 && !Number(r.unstated),
         hours: !!schedule?.some((day) => day.length),
         password: Number(r.credentials) > 0,
+        alerts: Number(r.phones) > 0,
         // The flagship's legal pages are built into the site itself.
         legal: flagship || Number(r.legal_pages) === 2,
         live: accepting,

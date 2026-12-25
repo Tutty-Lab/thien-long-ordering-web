@@ -112,7 +112,7 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
   if(await feature(req,res))return;
   if(await kitchen(req,res,{secret,admin:authenticated,limit}))return;
   if(await ordering(req,res,{limit}))return;
-  if(await push(req,res))return;
+  if(action==='admin-push'&&await push(req,res,tenantId()))return;
   if(action==='login'&&req.method==='POST'){
    if(!await limit('login'))return;
    if(!adminConfigured(password,secret))return fail(503,'Admin not configured');
@@ -267,7 +267,7 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
     await transaction(async()=>{
      const logo=x.logo??kept.logo;
      if(logo!==kept.logo)await linkMedia('logo','logo',logo.startsWith('/api/')?[logo.split('&id=')[1]]:[]);
-     await sql`UPDATE restaurant_settings SET name=${x.name},address=${x.address},phone=${x.phone},preparation_minutes=${x.preparation_minutes},accepting=${x.accepting??kept.accepting},accept_schedule=${x.acceptSchedule===null?null:JSON.stringify(x.acceptSchedule)},holidays=${JSON.stringify(x.holidays??kept.holidays)},order_ahead=${x.orderAhead??kept.orderAhead},auto_accept=${x.autoAccept??kept.autoAccept},logo=${logo},accent=${x.accent??kept.accent},table_orders=${x.tableOrders??kept.tableOrders},language=${x.language??kept.language} WHERE tenant_id=${tenantId()}`;
+     await sql`UPDATE restaurant_settings SET name=${x.name},address=${x.address},phone=${x.phone},preparation_minutes=${x.preparation_minutes},accepting=${x.accepting??kept.accepting},accept_schedule=${x.acceptSchedule===null?null:JSON.stringify(x.acceptSchedule)},holidays=${JSON.stringify(x.holidays??kept.holidays)},order_ahead=${x.orderAhead??kept.orderAhead},auto_accept=${x.autoAccept??kept.autoAccept},answer_minutes=${x.answerMinutes??kept.answerMinutes},logo=${logo},accent=${x.accent??kept.accent},table_orders=${x.tableOrders??kept.tableOrders},language=${x.language??kept.language} WHERE tenant_id=${tenantId()}`;
      // The operator's list of shops shows the same name.
      await sql`UPDATE tenants SET name=${x.name} WHERE id=${tenantId()}`;
     });

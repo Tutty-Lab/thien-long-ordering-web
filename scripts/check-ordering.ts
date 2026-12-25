@@ -1,69 +1,21 @@
 // End-to-end check of taking orders: opening rules, pickup times, sold-out dishes, choices, coupons,
 // accepting and refusing, the kitchen's own access, the order of the menu and the notices to the owner's
 // phone. Runs the built Worker on a throwaway database. Run through `npm run test:worker`.
-import { createDecipheriv, createECDH, createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { Response } from 'miniflare';
-import { startWorker } from './worker-harness.js';
+import { pushService } from './phones.js';
+import { client, startWorker, type Options } from './worker-harness.js';
 
-// A phone as its browser sets it up, and the browsers' push services: every message is opened with the phone's key.
-function phone(name: string) {
-  const keys = createECDH('prime256v1');
-  keys.generateKeys();
-  const auth = randomBytes(16);
-  const hmac = (key: Buffer, ...parts: Buffer[]) => createHmac('sha256', key).update(Buffer.concat(parts)).digest();
-  const expand = (salt: Buffer, secret: Buffer, info: Buffer, length: number) => hmac(hmac(salt, secret), info, Buffer.of(1)).subarray(0, length);
-  return {
-    device: { endpoint: 'https://web.push.apple.com/' + name, p256dh: keys.getPublicKey('base64url'), auth: auth.toString('base64url') },
-    open(message: Buffer) {
-      const [salt, sender, sealed] = [message.subarray(0, 16), message.subarray(21, 86), message.subarray(86)];
-      const secret = expand(auth, keys.computeSecret(sender), Buffer.concat([Buffer.from('WebPush: info\0'), keys.getPublicKey(), sender]), 32);
-      const cipher = createDecipheriv('aes-128-gcm', expand(salt, secret, Buffer.from('Content-Encoding: aes128gcm\0'), 16), expand(salt, secret, Buffer.from('Content-Encoding: nonce\0'), 12));
-      cipher.setAuthTag(sealed.subarray(-16));
-      const text = Buffer.concat([cipher.update(sealed.subarray(0, -16)), cipher.final()]);
-      assert.equal(text.at(-1), 2);
-      return JSON.parse(text.subarray(0, -1).toString());
-    },
-  };
-}
-const phones = new Map(['chu-tiem', 'may-cu', 'tiem-hai'].map((name) => [name, phone(name)]));
-const notices: { phone: string; title: string; body: string; page: string }[] = [];
-let gone = '';
+const { phones, settled, internet, gone } = pushService('chu-tiem', 'may-cu', 'tiem-hai');
 
 const operator = randomUUID() + randomUUID();
 const { root, dispose } = await startWorker({
   SESSION_SECRET: randomUUID() + randomUUID(),
   ADMIN_PASSWORD: randomUUID(),
   PROVISION_SECRET: operator,
-}, async (request) => {
-  const name = new URL(request.url).pathname.slice(1);
-  assert.match(request.headers.get('authorization') ?? '', /^vapid t=[\w.-]+, k=[\w-]{87}$/);
-  assert.equal(request.headers.get('content-encoding'), 'aes128gcm');
-  if (name === gone) return new Response(null, { status: 410 });
-  notices.push({ phone: name, ...phones.get(name)!.open(Buffer.from(await request.arrayBuffer())) });
-  return new Response(null, { status: 201 });
-});
+}, internet);
 
-type Options = { method?: string; body?: unknown; cookie?: string; expected?: number; etag?: string; ip?: string };
-async function request(action: string, { method, body, cookie, expected = 200, etag, ip }: Options = {}) {
-  const verb = method ?? (body === undefined ? 'GET' : 'POST');
-  const res = await fetch(root + action, {
-    method: verb,
-    headers: {
-      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      ...(cookie ? { cookie } : {}),
-      ...(etag ? { 'If-None-Match': etag } : {}),
-      ...(ip ? { 'CF-Connecting-IP': ip } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await res.text();
-  const data = text ? JSON.parse(text) : undefined;
-  assert.equal(res.status, expected, `${verb} ${action} got ${res.status} ${data?.error ?? ''} ${data?.reason ?? ''}`);
-  return { data, headers: res.headers };
-}
-const call = async (action: string, options?: Options) => (await request(action, options)).data;
-const cookieOf = (headers: Headers) => headers.get('set-cookie')!.split(';')[0];
+const { request, call, cookieOf } = client(root);
 
 const DAY = 86_400_000;
 const berlinDay = (at: number) => new Date(at).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
@@ -353,11 +305,6 @@ try {
   await save({ autoAccept: false });
 
   // --- The owner's phone hears about orders and bookings, also when the page is closed ---
-  const settled = async (count: number) => {
-    for (let i = 0; i < 100 && notices.length < count; i++) await new Promise((done) => setTimeout(done, 50));
-    await new Promise((done) => setTimeout(done, 100));
-    return notices.splice(0).sort((a, b) => a.phone.localeCompare(b.phone));
-  };
   const enrol = (name: string, extra: object = {}, expected = 201) => admin('admin-push', { body: { ...phones.get(name)!.device, ...extra }, expected });
   assert.match((await admin('admin-push')).key, /^[\w-]{87}$/);
   await shop('admin-push', { expected: 401 });
@@ -372,10 +319,10 @@ try {
   assert.deepEqual(rung.map((x) => [x.phone, x.page]), [['chu-tiem', 'orders'], ['may-cu', 'orders']], 'only this shop’s phones');
   assert.match(rung[0].title, /^Đơn mới #\d+ · \d+,\d\d\s€$/);
   assert.equal(rung[0].body, 'Bàn 7 · Chạm để nhận đơn.');
-  gone = 'may-cu';
+  gone.add('may-cu');
   await order();
   assert.deepEqual((await settled(1)).map((x) => x.phone), ['chu-tiem']);
-  gone = '';
+  gone.clear();
   await order();
   assert.deepEqual((await settled(1)).map((x) => x.phone), ['chu-tiem'], 'a phone whose browser gave up is forgotten');
   await save({ autoAccept: true });
@@ -389,6 +336,7 @@ try {
   const app = async (name: string) => shop('manifest&app=' + name);
   assert.deepEqual([(await app('admin')).start_url, (await app('kitchen')).start_url, (await app('order')).start_url], ['/admin?tenant=bep-mot', '/bep?tenant=bep-mot', '/?tenant=bep-mot']);
   assert.equal((await call('manifest&app=admin')).start_url, '/admin');
+  assert.deepEqual([(await call('manifest&app=superadmin')).start_url, (await app('kitchen')).short_name, (await app('admin')).short_name], ['/superadmin', 'Bếp', 'bep-mot']);
 
   // --- One address: ten pickup orders in five minutes, but a whole dining room of table orders ---
   const from = (ip: string, extra: object, expected: number) => shop('orders', { body: guest(extra), expected, ip });

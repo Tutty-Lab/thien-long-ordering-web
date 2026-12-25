@@ -3,24 +3,21 @@ import { z } from 'zod';
 import type { VercelRequest, VercelResponse } from '../api/index.js';
 import { insertOnce, sql } from './db.js';
 import { logPushFailure } from './logger.js';
-import { DEFAULT_TENANT_ID, tenantId } from './tenant.js';
+import { DEFAULT_TENANT_ID } from './tenant.js';
 
 // Web Push (RFC 8030, 8291, 8292): a new order reaches the owner's phone even while the page is closed.
 // The page hands over the address its browser gave it; the message is encrypted for that browser alone.
 
 const { subtle } = webcrypto;
-const MINUTE = 60_000;
 const DAY = 86_400_000;
-/** An order nobody has answered is announced again every minute, for this long. */
-const REMIND_FOR = 15 * MINUTE;
-export const REMIND_EVERY = MINUTE;
 const MAX_DEVICES = 10;
 /** The page renews its device on every visit; after this long without one the owner's session is over as well. */
 const FORGOTTEN = 45 * DAY;
 
 export type Device = { endpoint: string; p256dh: string; auth: string };
-export type Message = { title: string; body: string; page: 'orders' | 'reservations' };
-type News = { tenant: string; message: Message; devices?: Device[] };
+export type Message = { title: string; body: string; page: 'orders' | 'reservations' | 'superadmin' };
+/** `tenant`: the shop whose phones are called, or null for the operator's own. */
+export type News = { tenant: string | null; message: Message; devices?: Device[] };
 type Bytes = Uint8Array<ArrayBuffer>;
 type Keys = { publicKey: string; privateKey: webcrypto.JsonWebKey };
 
@@ -92,14 +89,14 @@ async function platformKeys(): Promise<Keys> {
   return JSON.parse(stored);
 }
 
-/** Sends every message to its shop's phones and forgets the phones whose browser has given up the address. */
+/** Sends every message to its phones and forgets the phones whose browser has given up the address. */
 export async function deliver(news: News[]) {
   if (!news.length) return;
   const keys = await platformKeys();
   const [{ domain }] = await sql`SELECT domain FROM tenants WHERE id=${DEFAULT_TENANT_ID}`;
   const contact = 'https://' + (domain || 'example.com');
   await Promise.all(news.map(async ({ tenant, message, devices }) => {
-    const phones: Device[] = devices ?? (await sql`SELECT endpoint,p256dh,auth FROM push_devices WHERE tenant_id=${tenant}`);
+    const phones: Device[] = devices ?? (await sql`SELECT endpoint,p256dh,auth FROM push_devices WHERE tenant_id IS ${tenant}`);
     await Promise.all(phones.map(async (phone) => {
       const host = new URL(phone.endpoint).hostname;
       try {
@@ -109,9 +106,10 @@ export async function deliver(news: News[]) {
             Authorization: await authorization(phone.endpoint, keys, contact),
             'Content-Encoding': 'aes128gcm',
             'Content-Type': 'application/octet-stream',
-            TTL: String(REMIND_FOR / 1000),
+            TTL: '900',
             Urgency: 'high',
-            Topic: message.page, // a newer notice replaces one the phone has not fetched yet
+            // A newer notice replaces one the phone has not fetched yet. The operator's are about different shops.
+            ...(tenant && { Topic: message.page }),
           },
           body: await encrypt(phone, JSON.stringify(message)),
           redirect: 'manual', // only the push services' own hosts are allowed, so nothing may lead elsewhere
@@ -128,8 +126,8 @@ export async function deliver(news: News[]) {
   }));
 }
 
-const euro = (cents: number) => (cents / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
-const at = (value: Date | string, day: boolean) =>
+export const euro = (cents: number) => (cents / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+export const at = (value: Date | string, day: boolean) =>
   new Date(value).toLocaleString('vi-VN', {
     timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(day && { weekday: 'short', day: 'numeric', month: 'numeric' }),
   });
@@ -151,29 +149,17 @@ export async function newsOf(kind: 'orders' | 'reservations', id: string): Promi
   }];
 }
 
-/** Shops with phones to call and orders that still wait for an answer. */
-export async function unanswered(now = Date.now()): Promise<News[]> {
-  const rows: { tenant_id: string; orders: number; first: string }[] =
-    await sql`SELECT tenant_id,COUNT(*) AS orders,MIN(created_at) AS first FROM orders WHERE status='NEW' AND created_at>=${new Date(now - REMIND_FOR)} AND tenant_id IN (SELECT tenant_id FROM push_devices) GROUP BY tenant_id`;
-  return rows.map((r) => ({
-    tenant: r.tenant_id,
-    message: {
-      page: 'orders',
-      title: `${r.orders} đơn đang chờ bạn nhận`,
-      body: `Khách đã chờ ${Math.max(1, Math.round((now - Date.parse(r.first)) / MINUTE))} phút. Chạm để nhận đơn.`,
-    },
-  }));
-}
-
-export const hello = (device: Device): News => ({
-  tenant: '',
+/** The first notice on a phone that has just been switched on. */
+export const hello = (device: Device, operator: boolean): News => ({
+  tenant: null,
   devices: [device],
-  message: { page: 'orders', title: 'Đã bật báo đơn', body: 'Máy này sẽ báo khi có đơn mới, cả lúc tắt màn hình.' },
+  message: operator
+    ? { page: 'superadmin', title: 'Đã bật cảnh báo', body: 'Máy này sẽ báo khi có tiệm không ai nhận đơn.' }
+    : { page: 'orders', title: 'Đã bật báo đơn', body: 'Máy này sẽ báo khi có đơn mới, cả lúc tắt màn hình.' },
 });
 
-/** `admin-push`: the caller has already checked the owner's session. */
-export async function push(req: VercelRequest, res: VercelResponse): Promise<boolean> {
-  if (req.query.action !== 'admin-push') return false;
+/** The phones of a shop (`admin-push`), or the operator's without one (`super-push`). The caller has checked the session. */
+export async function push(req: VercelRequest, res: VercelResponse, tenant: string | null): Promise<boolean> {
   if (req.method === 'GET') {
     res.json({ key: (await platformKeys()).publicKey });
   } else if (req.method === 'POST') {
@@ -185,11 +171,11 @@ export async function push(req: VercelRequest, res: VercelResponse): Promise<boo
     const { endpoint: address, p256dh, auth } = parsed.data;
     const now = new Date();
     await sql`DELETE FROM push_devices WHERE endpoint=${address} OR seen_at<${new Date(+now - FORGOTTEN)}`;
-    await sql`INSERT INTO push_devices(endpoint,tenant_id,p256dh,auth,seen_at) VALUES(${address},${tenantId()},${p256dh},${auth},${now})`;
-    await sql`DELETE FROM push_devices WHERE tenant_id=${tenantId()} AND endpoint NOT IN (SELECT endpoint FROM push_devices WHERE tenant_id=${tenantId()} ORDER BY seen_at DESC LIMIT ${MAX_DEVICES})`;
+    await sql`INSERT INTO push_devices(endpoint,tenant_id,p256dh,auth,seen_at) VALUES(${address},${tenant},${p256dh},${auth},${now})`;
+    await sql`DELETE FROM push_devices WHERE tenant_id IS ${tenant} AND endpoint NOT IN (SELECT endpoint FROM push_devices WHERE tenant_id IS ${tenant} ORDER BY seen_at DESC LIMIT ${MAX_DEVICES})`;
     res.status(201).json({ ok: true });
   } else if (req.method === 'DELETE') {
-    await sql`DELETE FROM push_devices WHERE endpoint=${String(req.body?.endpoint ?? '')} AND tenant_id=${tenantId()}`;
+    await sql`DELETE FROM push_devices WHERE endpoint=${String(req.body?.endpoint ?? '')} AND tenant_id IS ${tenant}`;
     res.json({ ok: true });
   } else return false;
   return true;

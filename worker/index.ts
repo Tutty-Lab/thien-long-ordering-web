@@ -4,7 +4,8 @@ import { createHandler, type VercelResponse } from '../api/index.js';
 import { adminConfigured } from '../server/security.js';
 import { initialize, withStorage } from './storage.js';
 import { errorBody, SECURITY_HEADERS } from '../server/errors.js';
-import { deliver, hello, newsOf, REMIND_EVERY, unanswered } from '../server/push.js';
+import { deliver, hello, newsOf, type Device, type News } from '../server/push.js';
+import { nextWatch, watch } from '../server/waiting.js';
 import { logRequest } from '../server/logger.js';
 import { parseAllowedOrigins, corsHeadersFor, CORS_METHODS, CORS_ALLOWED_HEADERS, CORS_MAX_AGE } from '../server/cors.js';
 
@@ -65,16 +66,18 @@ export class Restaurant extends DurableObject<Env> {
       rateLimited: m.rateLimited, avgDurationMs: m.total ? Math.round(m.durationMsSum/m.total) : 0 };
   }
 
-  /** Calls the owner's phones. The guest already has the answer by then, so a slow push service holds up nobody. */
-  private async announce(news: () => ReturnType<typeof newsOf>, remind: boolean) {
+  /** Calls the phones. The guest already has the answer by then, so a slow push service holds up nobody. */
+  private async announce(news: () => Promise<News[]> = async () => []) {
     await withStorage(this.ctx.storage, async () => {
       const found = await news();
-      if (remind && found.length && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now()+REMIND_EVERY);
+      const next = await nextWatch();
+      const planned = await this.ctx.storage.getAlarm();
+      if (next && (planned === null || next < planned)) await this.ctx.storage.setAlarm(next);
       await deliver(found);
     });
   }
-  /** Rings again every minute while an order waits for an answer. */
-  async alarm() { await this.announce(() => unanswered(), true); }
+  /** Comes back for as long as an order waits for an answer. */
+  async alarm() { await this.announce(watch); }
 
   async fetch(request: Request) {
     const startedAt = Date.now();
@@ -134,12 +137,14 @@ export class Restaurant extends DurableObject<Env> {
       await handler({method:request.method,headers,query,cookies,body},res as unknown as VercelResponse);
       return response ?? fail('/service/unavailable','Service unavailable',503);
     }));
+    const { action } = query;
     // 201 only: a repeated request answers 200 and has been announced before.
     if (request.method === 'POST' && finalResponse.status === 201) {
-      const { action } = query;
-      if (action === 'orders' || action === 'reservations') this.ctx.waitUntil(this.announce(() => newsOf(action, answer.id), action === 'orders'));
-      if (action === 'admin-push' && body.hello) this.ctx.waitUntil(this.announce(async () => [hello(body as Parameters<typeof hello>[0])], false));
+      if (action === 'orders' || action === 'reservations') this.ctx.waitUntil(this.announce(() => newsOf(action, answer.id)));
+      if ((action === 'admin-push' || action === 'super-push') && body.hello) this.ctx.waitUntil(this.announce(async () => [hello(body as Device, action === 'super-push')]));
     }
+    // Other opening hours, or an order that waits again: its times are new as well.
+    if ((action === 'admin-settings' || action === 'admin-orders') && request.method !== 'GET' && finalResponse.ok) this.ctx.waitUntil(this.announce());
     this.recordMetric(finalResponse.status, Date.now()-startedAt);
     logRequest({requestId:finalResponse.headers.get('X-Request-ID') ?? '',method:request.method ?? '',action:query.action ?? '',status:finalResponse.status,durationMs:Date.now()-startedAt,ip:request.headers.get('CF-Connecting-IP') ?? undefined});
     return finalResponse;

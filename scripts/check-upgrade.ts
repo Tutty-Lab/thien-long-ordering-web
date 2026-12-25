@@ -7,35 +7,11 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { startWorker } from './worker-harness.js';
+import { database, startWorker, type Row, type Sql } from './worker-harness.js';
 
 const folder = mkdtempSync(join(tmpdir(), 'thien-long-upgrade-'));
 const bindings = { SESSION_SECRET: randomUUID() + randomUUID(), ADMIN_PASSWORD: randomUUID() };
 
-// Runs SQL on the shop's database in place of the API.
-type Row = Record<string, unknown>;
-const direct = `
-  export class Restaurant {
-    constructor(state) { this.sql = state.storage.sql; }
-    async fetch(request) {
-      const rows = this.sql.exec(await request.text()).toArray();
-      return new Response(JSON.stringify(rows, (_, x) => x instanceof ArrayBuffer ? [...new Uint8Array(x)] : x));
-    }
-  }
-  export default { fetch: (request, env) => env.RESTAURANT.get(env.RESTAURANT.idFromName('thien-long')).fetch(request) };`;
-async function database<T>(work: (sql: (text: string) => Promise<Row[]>) => Promise<T>) {
-  const { root, dispose } = await startWorker({}, undefined, { folder, script: direct });
-  try {
-    return await work(async (body) => {
-      const res = await fetch(root, { method: 'POST', body });
-      assert.equal(res.status, 200, `${body.slice(0, 200)}: ${res.status}`);
-      return (await res.json()) as Row[];
-    });
-  } finally {
-    await dispose();
-  }
-}
-type Sql = Parameters<Parameters<typeof database>[0]>[0];
 async function everything(sql: Sql) {
   const tables = await sql("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE '\\_cf%' ESCAPE '\\'");
   const rows: Record<string, Row[]> = {};
@@ -74,7 +50,7 @@ const old = `
   INSERT INTO announcements(id,kind,content,media_id) VALUES ('notice-1','popup','{}','photo');`;
 
 try {
-  const before = await database(async (sql) => {
+  const before = await database(folder, async (sql) => {
     await sql(readFileSync('worker/schema.sql', 'utf8') + old);
     return everything(sql);
   });
@@ -89,7 +65,7 @@ try {
     await dispose();
   }
 
-  await database(async (sql) => {
+  await database(folder, async (sql) => {
     const after = await everything(sql);
     assert.ok(after.migrations.length > before.migrations.length, 'the upgrade went through');
     assert.deepEqual(await sql('PRAGMA foreign_key_check'), []);

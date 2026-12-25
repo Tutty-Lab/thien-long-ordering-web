@@ -10,7 +10,7 @@
     "build": "tsc --noEmit -p tsconfig.server.json",
     "test": "tsx --test tests/*.test.ts",
     "build:worker": "tsc -p worker/tsconfig.json && wrangler deploy --dry-run",
-    "test:worker": "npm run build:worker -- --outdir output/worker && tsx scripts/check-buildout.ts --worker && tsx scripts/check-upgrade.ts && tsx scripts/check-tenants.ts && tsx scripts/check-ordering.ts",
+    "test:worker": "npm run build:worker -- --outdir output/worker && tsx scripts/check-buildout.ts --worker && tsx scripts/check-upgrade.ts && tsx scripts/check-tenants.ts && tsx scripts/check-ordering.ts && tsx scripts/check-waiting.ts",
     "deploy:worker": "wrangler deploy"
   },
   "dependencies": {
