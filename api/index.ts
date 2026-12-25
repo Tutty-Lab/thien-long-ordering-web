@@ -8,8 +8,8 @@ export type VercelRequest=Pick<IncomingMessage,'headers'|'method'> & {query:Reco
 export type VercelResponse=ServerResponse & {status(code:number):VercelResponse;json(body:unknown):VercelResponse};
 import { createHash,randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { availabilityInput,menuInput,categoryInput,categoryUpdateInput,restaurantInput,settingsPatch,promotionInput,optionGroupInput,menuOrderInput } from '../server/admin-contracts.js';
-import { choosable,inStock,itemGroupIds,itemGroups,lastPlace,loadOptionGroups,openCategoryNames,saveMenuOrder,setItemGroups } from '../server/catalog.js';
+import { availabilityInput,menuInput,categoryInput,categoryUpdateInput,categoryRenameInput,restaurantInput,settingsPatch,promotionInput,optionGroupInput,menuOrderInput } from '../server/admin-contracts.js';
+import { choosable,deleteCategory,deleteDish,inStock,itemGroupIds,itemGroups,lastPlace,loadOptionGroups,openCategoryNames,renameCategory,saveMenuOrder,setItemGroups } from '../server/catalog.js';
 import { rowId } from '../server/contracts.js';
 import { kitchen } from '../server/kitchen.js';
 import { berlinDate } from '../server/ordering.js';
@@ -176,6 +176,10 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
     else await sql`UPDATE menu_items SET available=${available},back_at=${back} WHERE id=${id} AND tenant_id=${tenantId()}`;
     return res.json({ok:true});
    }
+   if(req.method==='DELETE'){
+    const parsed=z.object({id:rowId}).strict().safeParse(req.body);if(!parsed.success)return fail(400,'Invalid menu item');
+    const done=await deleteDish(parsed.data.id);return res.status(done?200:404).json({ok:done});
+   }
    if(req.method==='GET'){const gi=await itemGroupIds();const rows=await sql`SELECT m.* FROM menu_items m LEFT JOIN menu_categories c ON c.tenant_id=m.tenant_id AND c.name=m.category WHERE m.tenant_id=${tenantId()} ORDER BY c.position,m.category,m.position,m.id`;return res.json((rows as any[]).map(r=>{const available=inStock(r);return {...r,available,back_at:available?null:r.back_at,optionGroupIds:gi.get(r.id)||[]};}));}
    if(req.method==='POST'||req.method==='PUT'){
     const parsed=menuInput.safeParse(req.body);if(!parsed.success)return fail(400,'Invalid menu item');
@@ -209,6 +213,16 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
    if(req.method==='GET')return res.json(await sql`SELECT name,hidden,schedule_enabled AS "scheduleEnabled",days,from_time AS "fromTime",to_time AS "toTime" FROM menu_categories WHERE tenant_id=${tenantId()} ORDER BY position,name`);
    if(req.method==='POST'){const parsed=categoryInput.safeParse(req.body);if(!parsed.success)return fail(400,'Invalid category');const r=await insertOnce`INSERT INTO menu_categories(name,position,tenant_id) VALUES(${parsed.data.name},(SELECT COALESCE(MAX(position),0)+1 FROM menu_categories WHERE tenant_id=${tenantId()}),${tenantId()})`;return res.status(r.affectedRows?201:409).json({ok:!!r.affectedRows})}
    if(req.method==='PATCH'){const parsed=categoryUpdateInput.safeParse(req.body);if(!parsed.success)return fail(400,'Invalid category');const x=parsed.data;const exists=await sql`SELECT 1 FROM menu_categories WHERE name=${x.name} AND tenant_id=${tenantId()}`;if(!exists.length)return res.status(404).json({ok:false});await sql`UPDATE menu_categories SET hidden=${x.hidden},schedule_enabled=${x.scheduleEnabled},days=${JSON.stringify(x.days)},from_time=${x.fromTime},to_time=${x.toTime} WHERE name=${x.name} AND tenant_id=${tenantId()}`;return res.status(200).json({ok:true})}
+   if(req.method==='PUT'){
+    const parsed=categoryRenameInput.safeParse(req.body);if(!parsed.success)return fail(400,'Invalid category');
+    const result=await renameCategory(parsed.data.name,parsed.data.newName);
+    return res.status(result==='ok'?200:result==='missing'?404:409).json({ok:result==='ok'});
+   }
+   if(req.method==='DELETE'){
+    const parsed=categoryInput.strict().safeParse(req.body);if(!parsed.success)return fail(400,'Invalid category');
+    const result=await deleteCategory(parsed.data.name);
+    return res.status(result==='ok'?200:result==='missing'?404:409).json({ok:result==='ok'});
+   }
   }
   if(action==='admin-option-groups'){
    if(req.method==='GET')return res.json([...(await loadOptionGroups()).values()]);
