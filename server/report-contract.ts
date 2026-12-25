@@ -23,6 +23,8 @@ export function summarize(
   orders: Order[],
   reservations = { total: 0, confirmed: 0 },
   forms = { new: 0 },
+  /** How far guests came on the ordering page, counted since the day `since`. */
+  path = { since: null as string | null, menu: 0, basket: 0, checkout: 0, order: 0 },
 ) {
   const { from, to, granularity } = query;
   const periods = new Map<string, { period: string; orders: number; revenueCents: number }>();
@@ -69,5 +71,6 @@ export function summarize(
     byHour,
     reservations,
     forms,
+    path,
   };
 }

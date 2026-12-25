@@ -410,6 +410,21 @@ try {
   assert.deepEqual([kept[0].items[0].quantity, kept[0].items[0].note], [1, undefined]);
   await forget(404);
 
+  // --- How far guests come on the ordering page: sums per day, without the owner's own look and without another shop's ---
+  const path = async (cookie = owner, tenant = 'bep-mot') =>
+    (await call(`admin-report&from=${today}&to=${tomorrow}&tenant=${tenant}`, { cookie })).path;
+  const counted = async () => { const { menu, basket, checkout, order: placed } = await path(); return [menu, basket, checkout, placed]; };
+  const [, , , placed] = await counted();
+  assert.ok(placed > 10, 'every order so far is counted');
+  const see = (step: string, options: Options = {}) => shop('visit', { body: { step }, ...options });
+  for (const step of ['menu', 'menu', 'basket', 'checkout']) await see(step);
+  await see('menu', { cookie: owner });
+  await see('order', { expected: 400 });
+  const same = guest();
+  for (const expected of [201, 200]) await shop('orders', { body: same, expected, ip: '203.0.113.50' });
+  assert.deepEqual(await counted(), [2, 1, 1, placed + 1], 'an order sent twice is one order');
+  assert.deepEqual([(await path()).since, (await path(other, 'bep-hai')).since], [today, null]);
+
   // --- What a phone puts on its home screen ---
   const app = async (name: string) => shop('manifest&app=' + name);
   assert.deepEqual([(await app('admin')).start_url, (await app('kitchen')).start_url, (await app('order')).start_url], ['/admin?tenant=bep-mot', '/bep?tenant=bep-mot', '/?tenant=bep-mot']);

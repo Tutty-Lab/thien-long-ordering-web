@@ -271,6 +271,8 @@ Base path `/api/index?action=...`; JSON response trừ image. Cache-Control no-s
 | GET/PUT | admin-settings | Admin | Thông tin nhà hàng |
 | GET/POST/PUT/PATCH/DELETE | admin-promotions | Admin | Quản lý/toggle/xóa ưu đãi |
 | GET/PATCH | admin-orders | Admin | Latest 200 / update status |
+| GET/DELETE | admin-customers | Admin | Khách gom theo số điện thoại từ đơn và đặt bàn / xóa tên, số, địa chỉ, ghi chú của một khách, giữ số liệu |
+| POST | visit | Public + limit | Đếm lượt mở trang đặt món, chọn món, tới thanh toán: chỉ tổng theo ngày, không lưu gì về khách |
 
 Các status chính: 400 invalid input, 401 thiếu session/login sai, 403 origin/Host rejected, 404 không có resource, 409 duplicate/conflict, 413 adapter body quá lớn, 429 rate limit, 503 thiếu DB/cấu hình hoặc service error. API chưa có OpenAPI chính thức cho phiên bản `ordering-web`; `root/docs/restaurant/openapi.json` thuộc MVP khác, không dùng thay cho bảng này.
 

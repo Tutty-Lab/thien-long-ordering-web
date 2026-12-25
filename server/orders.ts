@@ -13,6 +13,7 @@ import type { RateLimitPolicyName } from './rate-limit-policies.js';
 import { readShop } from './shop.js';
 import { activePromotions, countPromotion } from './shop-promotions.js';
 import { tenantId } from './tenant.js';
+import { countStep } from './visits.js';
 
 type Context = { limit: (policy: RateLimitPolicyName, scope?: string) => Promise<boolean> };
 type Route = (req: VercelRequest, res: VercelResponse, ctx: Context) => Promise<unknown>;
@@ -141,7 +142,10 @@ const placeOrder: Route = async (req, res, { limit }) => {
     await sql`SELECT id,number,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,due_at,request_hash FROM orders WHERE idempotency_key=${input.key} AND tenant_id=${tenantId()}`;
   if (row.request_hash !== hash) return refuse(res, 409, 'Idempotency conflict');
   if (row.id !== id) res.setHeader('X-Idempotency-Replayed', 'true');
-  else if (best) await countPromotion(best.promo.id, 1);
+  else {
+    if (best) await countPromotion(best.promo.id, 1);
+    await countStep('order');
+  }
   return res.status(201).json(receipt(row));
 };
 

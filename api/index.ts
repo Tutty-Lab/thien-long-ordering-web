@@ -28,6 +28,7 @@ import { DEFAULT_TENANT_ID, DEFAULT_TENANT_SLUG, isSharedHost, normalizeHost, sa
 import { adminConfigured,equal,REMEMBER_SECONDS,session,SESSION_SECONDS,sessionCookie,valid } from '../server/security.js';
 import { adminCookieName, matchesPassword, readCredential, replacePassword, signingKey } from '../server/admin-password.js';
 import { superadmin } from '../server/superadmin.js';
+import { visits } from '../server/visits.js';
 export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Record<string,number>;worker?:{SESSION_SECRET?:string;ADMIN_PASSWORD?:string;PROVISION_SECRET?:string}}={}){
  return async function handler(req:VercelRequest,res:VercelResponse){
  const correlationId=resolveRequestId(req.headers['x-request-id']);res.setHeader('Cache-Control','no-store');res.setHeader('X-Request-ID',correlationId);
@@ -73,7 +74,7 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
   // Admin auth runs inside the tenant scope: readCredential() is now tenant-scoped (per-tenant admin),
   // so it needs the tenant in context. authenticated is reused below for the rate-limit fingerprint.
   const cookieName=adminCookieName(tenant);
-  const token=adminAction||action==='session'||action.startsWith('kitchen-')?req.cookies?.[cookieName]:undefined;
+  const token=adminAction||['session','visit'].includes(action)||action.startsWith('kitchen-')?req.cookies?.[cookieName]:undefined;
   const credential=token&&secret.length>=32 ? await readCredential() : undefined;
   const authenticated=!!token&&secret.length>=32&&valid(token,signingKey(secret,credential));
   if(action==='session'&&req.method==='GET')return res.status(200).json({authenticated});
@@ -291,6 +292,7 @@ export function createHandler(options:{allowedOrigins?:string[];metrics?:()=>Rec
   }
   if(await promotions(req,res))return;
   if(await customers(req,res))return;
+  if(await visits(req,res,{admin:authenticated,limit}))return;
   return res.status(action.startsWith('admin')?401:404).json(errorBody(action.startsWith('admin')?'/request/unauthorized':'/request/not-found','Not available'));
   });
  }catch(error){if(error instanceof ApiError)return res.status(error.status).json(errorBody(typeForStatus(error.status),error.message));logRequestError({requestId:correlationId,action,status:503,errorName:error instanceof Error?error.name:'Unknown',message:error instanceof Error?error.message:undefined});return res.status(503).json(errorBody('/service/unavailable','Service unavailable',{correlationId}))}

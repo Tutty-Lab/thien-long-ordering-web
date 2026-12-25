@@ -310,6 +310,7 @@ export async function deprovisionTenant(id: string, confirm: string): Promise<De
     await sql`DELETE FROM reservation_settings WHERE tenant_id=${id}`;
     await sql`DELETE FROM admin_credentials WHERE tenant_id=${id}`;
     await sql`DELETE FROM push_devices WHERE tenant_id=${id}`;
+    await sql`DELETE FROM visits WHERE tenant_id=${id}`;
     await sql`DELETE FROM media WHERE tenant_id=${id}`;
     await sql`DELETE FROM tenants WHERE id=${id}`;
     return 'ok';

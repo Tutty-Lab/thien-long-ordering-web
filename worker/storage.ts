@@ -442,6 +442,11 @@ export function initialize(storage: DurableObjectStorage) {
       db.exec("UPDATE promotions SET used=(SELECT COUNT(*) FROM orders WHERE promotion_id=promotions.id AND status<>'CANCELLED')");
       db.exec('INSERT INTO migrations VALUES (17)');
     }
+    if (version < 18) {
+      // How many guests open the ordering page and how far they come. Sums per day, nothing about who.
+      db.exec("CREATE TABLE visits(tenant_id TEXT NOT NULL REFERENCES tenants(id),day TEXT NOT NULL,step TEXT NOT NULL CHECK(step IN ('menu','basket','checkout','order')),hits INTEGER NOT NULL,PRIMARY KEY(tenant_id,day,step)) WITHOUT ROWID");
+      db.exec('INSERT INTO migrations VALUES (18)');
+    }
   });
 }
 

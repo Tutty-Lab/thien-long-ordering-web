@@ -17,6 +17,8 @@ export const RATE_LIMIT_POLICIES = {
   tableOrder: { limit: 40, windowSeconds: 300, message: 'Too many orders' },
   // An open order page asks 20 times in this window, and a full dining room shares one Wi-Fi. Ids cannot be guessed.
   orderLookup: { limit: 3000, windowSeconds: 300, message: 'Too many requests' },
+  // Three of these per guest who orders, and again a whole dining room behind one address.
+  visit: { limit: 300, windowSeconds: 300, message: 'Too many requests' },
   couponCheck: { limit: 20, windowSeconds: 600, message: 'Too many attempts' },
 } as const;
 
