@@ -47,7 +47,7 @@ type Line = { name: string; quantity: number; note?: string; options?: Option[] 
 const tickets: Route = async (req, res) => {
   const since = new Date(Date.now() - RECENT);
   const rows: Record<string, any>[] =
-    await sql`SELECT id,number,status,table_number,customer_name,note,items,created_at,requested_at,due_at FROM orders WHERE tenant_id=${tenantId()} AND (status='PREPARING' OR status='READY' AND due_at>=${since}) ORDER BY due_at,created_at`;
+    await sql`SELECT id,number,status,table_number,(SELECT party_size FROM reservations WHERE id=reservation_id) AS guests,customer_name,note,items,created_at,requested_at,due_at FROM orders WHERE tenant_id=${tenantId()} AND (status='PREPARING' OR status='READY' AND due_at>=${since}) ORDER BY due_at,created_at`;
   return sendPolled(
     req,
     res,
@@ -56,6 +56,7 @@ const tickets: Route = async (req, res) => {
       number: o.number,
       status: o.status,
       tableNumber: o.table_number,
+      guests: o.guests,
       customer: o.customer_name,
       note: o.note,
       createdAt: o.created_at,

@@ -138,9 +138,9 @@ export async function newsOf(kind: 'orders' | 'reservations', id: string): Promi
     const [r] = await sql`SELECT tenant_id,party_size,reserved_at FROM reservations WHERE id=${id}`;
     return [{ tenant: r.tenant_id, message: { page: kind, title: `Đặt bàn mới · ${r.party_size} người`, body: at(r.reserved_at, true) + ' · Chạm để xác nhận.' } }];
   }
-  const [o] = await sql`SELECT tenant_id,number,status,total_cents,table_number,requested_at FROM orders WHERE id=${id}`;
+  const [o] = await sql`SELECT tenant_id,number,status,total_cents,table_number,reservation_id,requested_at FROM orders WHERE id=${id}`;
   const price = euro(Number(o.total_cents));
-  const wanted = o.table_number ? 'Bàn ' + o.table_number : o.requested_at ? 'Hẹn lấy ' + at(o.requested_at, true) : 'Lấy ngay';
+  const wanted = o.table_number ? 'Bàn ' + o.table_number : o.requested_at ? (o.reservation_id ? 'Món cho bàn đặt ' : 'Hẹn lấy ') + at(o.requested_at, true) : 'Lấy ngay';
   return [{
     tenant: o.tenant_id,
     message: o.status === 'NEW'

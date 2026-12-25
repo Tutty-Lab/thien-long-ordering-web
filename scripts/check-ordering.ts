@@ -410,6 +410,62 @@ try {
   assert.deepEqual([kept[0].items[0].quantity, kept[0].items[0].note], [1, undefined]);
   await forget(404);
 
+  // --- A table with its dishes: ordered with the booking, cooked when it is confirmed, dropped when it is called off ---
+  {
+    const tables = await admin('admin-reservation-settings');
+    const seats = (preorder: boolean) => admin('admin-reservation-settings', { method: 'PUT', body: { ...tables, reservations_enabled: true, schedule: always, preorder } });
+    assert.equal(tables.preorder, false, 'a shop has to ask for it');
+    await seats(false);
+    const evening = async () => shop('reservation-availability&date=' + tomorrow);
+    assert.equal((await evening()).preorder, false);
+    const slot: string = (await evening()).slots.at(-1).at;
+    const book = async (phone: string) => (await shop('reservations', { body: { key: randomUUID(), reserved_at: slot, name: 'Familie Kim', phone, party_size: 5 }, expected: 201, ip: '192.0.2.200' })).id as string;
+    const table = await book('0170 7654321');
+    const forTable = (booking: string, extra: object = {}, expected = 201) => order({ mode: 'booking', booking, name: undefined, phone: undefined, ...extra }, expected);
+    assert.equal((await forTable(table, {}, 409)).reason, 'booking');
+    await seats(true);
+    assert.equal((await evening()).preorder, true);
+    assert.equal((await forTable(randomUUID(), {}, 409)).reason, 'booking');
+    const dishes = await forTable(table, { note: 'Kinderstuhl' });
+    await shop('orders', { body: { key: randomUUID(), mode: 'booking', booking: table, name: 'Fremd', items: [{ id: plain.id, quantity: 1 }] }, expected: 400 });
+    assert.deepEqual([dishes.status, (await shop('order&id=' + dishes.id)).guests, (await shop('order&id=' + dishes.id)).requestedAt], ['NEW', 5, slot]);
+    const seen = async (id: string) => (await admin('admin-orders')).find((x: { id: string }) => x.id === id);
+    assert.deepEqual([(await seen(dishes.id)).customer_name, (await seen(dishes.id)).phone, (await seen(dishes.id)).guests], ['Familie Kim', '0170 7654321', 5]);
+    const booked = async (id: string) => (await admin(`admin-reservations&from=${tomorrow}&to=${tomorrow}`)).find((x: { id: string }) => x.id === id);
+    assert.deepEqual((await booked(table)).orders.map((x: Record<string, any>) => [x.note, x.items[0].quantity, x.status]), [['Kinderstuhl', 2, 'NEW']]);
+    const answer = (id: string, status: string) => admin('admin-reservations&id=' + id, { method: 'PATCH', body: { status } });
+    const stand = async (id: string) => { const { status, due_at, cancel_reason } = await seen(id); return [status, due_at, cancel_reason]; };
+    await answer(table, 'confirmed');
+    assert.deepEqual(await stand(dishes.id), ['PREPARING', slot, '']);
+    await answer(table, 'cancelled');
+    assert.deepEqual(await stand(dishes.id), ['CANCELLED', slot, 'booking']);
+    assert.equal((await forTable(table, {}, 409)).reason, 'booking');
+    await answer(table, 'confirmed');
+    assert.deepEqual(await stand(dishes.id), ['PREPARING', slot, '']);
+    // The other way round: whoever accepts the dishes has said yes to the table.
+    const second = await book('0170 7654322');
+    const theirs = await forTable(second);
+    await admin('admin-orders', { method: 'PATCH', body: { id: theirs.id, status: 'CANCELLED', reason: 'sold-out' } });
+    assert.equal((await booked(second)).status, 'pending');
+    const again = await forTable(second);
+    await admin('admin-orders', { method: 'PATCH', body: { id: again.id, status: 'PREPARING' } });
+    assert.deepEqual([(await booked(second)).status, (await booked(second)).orders.length], ['confirmed', 1]);
+    await answer(second, 'cancelled');
+    await answer(second, 'confirmed');
+    assert.deepEqual([(await stand(theirs.id))[2], (await stand(again.id))[0]], ['sold-out', 'PREPARING'], 'a refused order stays refused');
+    // Accepted by itself, but only for a table that is confirmed.
+    await save({ autoAccept: true, orderAhead: 3, acceptSchedule: always });
+    const third = await book('0170 7654323');
+    assert.equal((await forTable(third)).status, 'NEW');
+    assert.equal((await forTable(second)).status, 'PREPARING');
+    await admin('admin-settings', { method: 'PATCH', body: { pause: 30 } });
+    assert.equal((await forTable(second)).status, 'PREPARING', 'a pause is about now, not about tomorrow');
+    await admin('admin-settings', { method: 'PATCH', body: { pause: 'resume' } });
+    await admin('admin-settings', { method: 'PATCH', body: { accepting: false } });
+    assert.deepEqual([(await forTable(second, {}, 409)).reason, (await evening()).preorder], ['off', false]);
+    await save({ autoAccept: false });
+  }
+
   // --- How far guests come on the ordering page: sums per day, without the owner's own look and without another shop's ---
   const path = async (cookie = owner, tenant = 'bep-mot') =>
     (await call(`admin-report&from=${today}&to=${tomorrow}&tenant=${tenant}`, { cookie })).path;

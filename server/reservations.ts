@@ -4,9 +4,10 @@ import { sql, transaction } from './db.js';
 import { tenantId } from './tenant.js';
 import { ApiError, found, type Route } from './feature-types.js';
 import { holidayOn } from './ordering.js';
+import { moveOrder } from './orders.js';
 import { readShop } from './shop.js';
 import { berlinDayRangeUtc, berlinParts } from './promotions.js';
-import { settingsInput, bookingInput, bookingStatus, type Settings, type Slots } from './reservations-contract.js';
+import { settingsInput, bookingInput, bookingStatus, type Booking, type Settings, type Slots } from './reservations-contract.js';
 export const dayOf = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 export function dateRange(from: unknown, to: unknown) {
   const a = z.iso.date().parse(from),
@@ -49,17 +50,31 @@ async function availability(s: Settings, date: string) {
     date,
     new Map(rows.map((r: { reserved_at: Date; guests: number }) => [+new Date(r.reserved_at), Number(r.guests)])),
   );
-  return holidayOn((await readShop()).holidays, date) ? { ...day, slots: [] } : day;
+  const shop = await readShop();
+  return { ...day, ...(holidayOn(shop.holidays, date) && { slots: [] }), preorder: s.preorder && shop.accepting };
 }
-const settings = async () => settingsInput.parse((await sql`SELECT reservations_enabled,slot_minutes,max_party,lead_minutes,window_days,capacity_per_slot,schedule FROM reservation_settings WHERE tenant_id=${tenantId()}`)[0]);
+/** The dishes chosen for a table follow the booking: cooked once it is confirmed, dropped when it is called off, and back when that was a mistake. */
+async function moveDishes(booking: string, status: Booking['status']) {
+  const orders: { id: string; status: string; cancel_reason: string }[] =
+    await sql`SELECT id,status,cancel_reason FROM orders WHERE reservation_id=${booking} AND tenant_id=${tenantId()}`;
+  for (const { id, status: now, cancel_reason } of orders) {
+    const dropped = now === 'CANCELLED' && cancel_reason === 'booking';
+    if (status === 'cancelled' || status === 'no_show') {
+      if (['NEW', 'PREPARING', 'READY'].includes(now)) await moveOrder({ id, status: 'CANCELLED', reason: 'booking' });
+    } else if (status === 'pending') {
+      if (dropped) await moveOrder({ id, status: 'NEW' });
+    } else if (dropped || now === 'NEW') await moveOrder({ id, status: 'PREPARING' });
+  }
+}
+const settings = async () => settingsInput.parse((await sql`SELECT reservations_enabled,slot_minutes,max_party,lead_minutes,window_days,capacity_per_slot,preorder,schedule FROM reservation_settings WHERE tenant_id=${tenantId()}`)[0]);
 const locked = async () =>
-  settingsInput.parse((await sql`SELECT reservations_enabled,slot_minutes,max_party,lead_minutes,window_days,capacity_per_slot,schedule FROM reservation_settings WHERE tenant_id=${tenantId()} FOR UPDATE`)[0]);
+  settingsInput.parse((await sql`SELECT reservations_enabled,slot_minutes,max_party,lead_minutes,window_days,capacity_per_slot,preorder,schedule FROM reservation_settings WHERE tenant_id=${tenantId()} FOR UPDATE`)[0]);
 export const reservations: Route = async ({ query: q, method, body }, res) => {
   if (q.action === 'admin-reservation-settings') {
     if (method === 'GET') return res.json(await settings());
     if (method === 'PUT') {
       const s = settingsInput.parse(body);
-      await sql`UPDATE reservation_settings SET reservations_enabled=${s.reservations_enabled},slot_minutes=${s.slot_minutes},max_party=${s.max_party},lead_minutes=${s.lead_minutes},window_days=${s.window_days},capacity_per_slot=${s.capacity_per_slot},schedule=${JSON.stringify(s.schedule)} WHERE tenant_id=${tenantId()}`;
+      await sql`UPDATE reservation_settings SET reservations_enabled=${s.reservations_enabled},slot_minutes=${s.slot_minutes},max_party=${s.max_party},lead_minutes=${s.lead_minutes},window_days=${s.window_days},capacity_per_slot=${s.capacity_per_slot},preorder=${s.preorder},schedule=${JSON.stringify(s.schedule)} WHERE tenant_id=${tenantId()}`;
       return res.json(s);
     }
   } else if (q.action === 'reservation-availability') {
@@ -91,7 +106,14 @@ export const reservations: Route = async ({ query: q, method, body }, res) => {
     const status = bookingStatus.optional().parse(q.status);
     const rows =
       await sql`SELECT id,name,phone,email,party_size,reserved_at,note,status,source,created_at FROM reservations WHERE reserved_at>=${start} AND reserved_at<${end} AND tenant_id=${tenantId()} ORDER BY reserved_at`;
-    return res.json(status ? rows.filter((x: { status: string }) => x.status === status) : rows);
+    const orders: Record<string, unknown>[] =
+      await sql`SELECT o.reservation_id,o.number,o.status,o.total_cents,o.note,o.items FROM orders o JOIN reservations r ON r.id=o.reservation_id WHERE r.reserved_at>=${start} AND r.reserved_at<${end} AND r.tenant_id=${tenantId()} AND o.status<>'CANCELLED' ORDER BY o.created_at`;
+    const dishes = Map.groupBy(orders, (o) => o.reservation_id);
+    return res.json(
+      rows
+        .filter((x: { status: string }) => !status || x.status === status)
+        .map((x: { id: string }) => ({ ...x, orders: (dishes.get(x.id) ?? []).map(({ reservation_id: _, ...order }) => order) })),
+    );
   } else if (method === 'PATCH') {
     const id = z.uuid().parse(q.id),
       status = bookingStatus.parse(body.status);
@@ -108,6 +130,7 @@ export const reservations: Route = async ({ query: q, method, body }, res) => {
         if (Number(total.guests) + row.party_size > s.capacity_per_slot) throw new ApiError(409, 'Đã hết chỗ');
       }
       await sql`UPDATE reservations SET status=${status} WHERE id=${id} AND tenant_id=${tenantId()}`;
+      await moveDishes(id, status);
     });
     return res.json({ ok: true });
   }

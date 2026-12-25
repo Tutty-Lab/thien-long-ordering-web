@@ -447,6 +447,13 @@ export function initialize(storage: DurableObjectStorage) {
       db.exec("CREATE TABLE visits(tenant_id TEXT NOT NULL REFERENCES tenants(id),day TEXT NOT NULL,step TEXT NOT NULL CHECK(step IN ('menu','basket','checkout','order')),hits INTEGER NOT NULL,PRIMARY KEY(tenant_id,day,step)) WITHOUT ROWID");
       db.exec('INSERT INTO migrations VALUES (18)');
     }
+    if (version < 19) {
+      // Guests who book a table may choose their dishes at once, where the shop offers it.
+      db.exec('ALTER TABLE reservation_settings ADD COLUMN preorder INTEGER NOT NULL DEFAULT 0');
+      db.exec('ALTER TABLE orders ADD COLUMN reservation_id TEXT REFERENCES reservations(id)');
+      db.exec('CREATE INDEX orders_reservation_idx ON orders(reservation_id) WHERE reservation_id IS NOT NULL');
+      db.exec('INSERT INTO migrations VALUES (19)');
+    }
   });
 }
 
@@ -466,7 +473,7 @@ const json = new Set(['days','items','i18n','schedule','acceptSchedule','content
   'title','seo_title','seo_description','body','excerpt','data','meta','holidays','allergens','marks',
   'dishes','categories']);
 const flags = new Set(['hidden','scheduleEnabled','oncePerCustomer','active','dismissible',
-  'reservations_enabled','visible','available','accepting','auto_accept']);
+  'reservations_enabled','preorder','visible','available','accepting','auto_accept']);
 function decode(row: Record<string, unknown>) {
   for (const [key, value] of Object.entries(row)) {
     if (value instanceof ArrayBuffer) row[key] = Buffer.from(value);

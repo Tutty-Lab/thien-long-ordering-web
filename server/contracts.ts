@@ -25,6 +25,9 @@ export const phoneKey=(phone:string)=>phone.replace(/[^\d+]/g,'').replace(/^(?:\
 export const orderInput=z.union([
  z.object({...order,mode:z.literal('pickup').optional(),tableNumber:z.never().optional(),pickupAt:z.iso.datetime().optional()}),
  z.object({...order,mode:z.literal('table'),tableNumber:z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,15}$/),
+   name:z.literal('').default(''),phone:z.literal('').default(''),address:z.literal('').default('')}),
+ // Dishes for a table that is booked already: the booking says who comes, and when.
+ z.object({...order,mode:z.literal('booking'),booking:z.uuid(),tableNumber:z.never().optional(),
    name:z.literal('').default(''),phone:z.literal('').default(''),address:z.literal('').default('')})
 ]).refine(x=>new Set(x.items.map(i=>i.id+'|'+[...i.options].sort().join(','))).size===x.items.length,'Duplicate lines');
 /** The basket is priced as an order would be, so the code is checked against the same dishes. */

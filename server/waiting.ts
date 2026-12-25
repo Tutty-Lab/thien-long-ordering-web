@@ -58,7 +58,7 @@ export async function watch(now = Date.now()): Promise<News[]> {
   const tell = (tenant: string | null, title: string, body: string) =>
     news.push({ tenant, message: { page: tenant ? 'orders' : 'superadmin', title, body } });
   const wait = ([o]: Order[]) =>
-    o.requested ? `Hẹn lấy ${at(o.requested, true)}.` : `Khách đã chờ ${Math.round((now - +o.created) / MINUTE)} phút.`;
+    o.requested ? `Hẹn ${at(o.requested, true)}.` : `Khách đã chờ ${Math.round((now - +o.created) / MINUTE)} phút.`;
   const call = ([o]: Order[]) => (o.phone ? ` Gọi ${o.phone}.` : '');
 
   for (const missed of byShop(orders.filter((o) => now >= o.end))) {

@@ -79,6 +79,13 @@ async function promotionsFor(phone: string | null, promos: Promotion[]) {
   );
 }
 
+/** A booked table whose guests may still choose dishes. Its id is as good as a password: only the guest and the shop know it. */
+async function tableToCookFor(id: string, now: Date) {
+  const [table] =
+    await sql`SELECT r.id,r.name,r.phone,r.status,r.reserved_at FROM reservations r JOIN reservation_settings s ON s.tenant_id=r.tenant_id WHERE r.id=${id} AND r.tenant_id=${tenantId()} AND s.preorder=true AND r.status IN ('pending','confirmed') AND r.reserved_at>${now}`;
+  return table as { id: string; name: string; phone: string; status: string; reserved_at: Date } | undefined;
+}
+
 const placeOrder: Route = async (req, res, { limit }) => {
   const parsed = orderInput.safeParse(req.body);
   if (!parsed.success) return refuse(res, 400, 'Invalid order');
@@ -107,8 +114,12 @@ const placeOrder: Route = async (req, res, { limit }) => {
   const now = new Date();
   const shop = await readShop();
   if (input.mode === 'table' && !shop.tableOrders) return refuse(res, 409, 'Table orders are off', 'table-off');
-  const requested = 'pickupAt' in input && input.pickupAt ? new Date(input.pickupAt) : null;
-  if (requested) {
+  const table = input.mode === 'booking' ? await tableToCookFor(input.booking, now) : undefined;
+  if (input.mode === 'booking' && !table) return refuse(res, 409, 'Booking is not open for dishes', 'booking');
+  const requested = table?.reserved_at ?? ('pickupAt' in input && input.pickupAt ? new Date(input.pickupAt) : null);
+  if (table) {
+    if (!shop.accepting) return refuse(res, 409, 'Not accepting orders', 'off');
+  } else if (requested) {
     if (!pickupOffered(shop, requested, now)) return refuse(res, 409, 'Pickup time unavailable', 'pickup-time');
   } else {
     const closed = closedReason(shop, now);
@@ -118,8 +129,10 @@ const placeOrder: Route = async (req, res, { limit }) => {
   const priced = await priceItems(res, input.items, requested ?? now);
   if (!priced) return;
 
-  const basket = { ...berlinParts(now), orderMode: input.mode ?? ('pickup' as const), lines: priced.basket };
-  const promos = await promotionsFor(input.mode === 'table' ? null : input.phone, await activePromotions());
+  const { name, phone } = table ?? input;
+  const orderMode = table || input.mode === 'table' ? 'table' : 'pickup';
+  const basket = { ...berlinParts(now), orderMode, lines: priced.basket } as const;
+  const promos = await promotionsFor(phone || null, await activePromotions());
   let best = pickAutoPromotion(promos, basket);
   if (input.coupon) {
     const coupon = redeemCoupon(promos, input.coupon, basket);
@@ -136,8 +149,10 @@ const placeOrder: Route = async (req, res, { limit }) => {
   const id = randomUUID();
   const [{ last }] =
     await sql`SELECT MAX(number) AS last FROM orders WHERE tenant_id=${tenantId()} AND created_at>=${berlinDayRangeUtc(berlinDate(now)).start}`;
-  const due = shop.autoAccept ? (requested ?? new Date(+now + shop.preparationMinutes * MINUTE)) : null;
-  await insertOnce`INSERT INTO orders(id,number,idempotency_key,request_hash,customer_name,phone,address,table_number,note,items,total_cents,discount_cents,promotion_id,status,created_at,requested_at,accepted_at,due_at,tenant_id) VALUES(${id},${Number(last ?? 0) + 1},${input.key},${hash},${input.name},${input.phone},${input.address},${input.tableNumber ?? null},${input.note},${JSON.stringify(priced.lines)},${total},${discount},${best?.promo.id ?? null},${shop.autoAccept ? 'PREPARING' : 'NEW'},${now},${requested},${shop.autoAccept ? now : null},${due},${tenantId()})`;
+  // Dishes for a table nobody has confirmed yet wait for that answer.
+  const accepted = shop.autoAccept && (!table || table.status === 'confirmed');
+  const due = accepted ? (requested ?? new Date(+now + shop.preparationMinutes * MINUTE)) : null;
+  await insertOnce`INSERT INTO orders(id,number,idempotency_key,request_hash,customer_name,phone,address,table_number,note,items,total_cents,discount_cents,promotion_id,status,created_at,requested_at,accepted_at,due_at,reservation_id,tenant_id) VALUES(${id},${Number(last ?? 0) + 1},${input.key},${hash},${name},${phone},${input.address},${input.tableNumber ?? null},${input.note},${JSON.stringify(priced.lines)},${total},${discount},${best?.promo.id ?? null},${accepted ? 'PREPARING' : 'NEW'},${now},${requested},${accepted ? now : null},${due},${table?.id ?? null},${tenantId()})`;
   const [row] =
     await sql`SELECT id,number,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,due_at,request_hash FROM orders WHERE idempotency_key=${input.key} AND tenant_id=${tenantId()}`;
   if (row.request_hash !== hash) return refuse(res, 409, 'Idempotency conflict');
@@ -155,7 +170,7 @@ const lookupOrder: Route = async (req, res, { limit }) => {
   if (!parsed.success) return refuse(res, 400, 'Invalid order ID');
   if (!(await limit('orderLookup'))) return;
   const [o] =
-    await sql`SELECT id,number,items,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,table_number,created_at,requested_at,due_at,cancel_reason FROM orders WHERE id=${parsed.data} AND tenant_id=${tenantId()}`;
+    await sql`SELECT id,number,items,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,table_number,(SELECT party_size FROM reservations WHERE id=reservation_id) AS guests,created_at,requested_at,due_at,cancel_reason FROM orders WHERE id=${parsed.data} AND tenant_id=${tenantId()}`;
   if (!o) return refuse(res, 404, 'Order not found');
   return res.json({
     id: o.id,
@@ -165,6 +180,7 @@ const lookupOrder: Route = async (req, res, { limit }) => {
     discountCents: Number(o.discount_cents),
     promotion: o.promotion,
     tableNumber: o.table_number,
+    guests: o.guests,
     createdAt: o.created_at,
     requestedAt: o.requested_at,
     dueAt: o.due_at,
@@ -205,7 +221,7 @@ const listOrders: Route = async (req, res) =>
   sendPolled(
     req,
     res,
-    await sql`SELECT id,number,customer_name,phone,address,table_number AS "tableNumber",note,items,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,created_at,requested_at,accepted_at,due_at,cancel_reason FROM orders WHERE tenant_id=${tenantId()} AND (status IN ('NEW','PREPARING','READY') OR id IN (SELECT id FROM orders WHERE tenant_id=${tenantId()} ORDER BY created_at DESC LIMIT 200)) ORDER BY created_at DESC`,
+    await sql`SELECT id,number,customer_name,phone,address,table_number AS "tableNumber",(SELECT party_size FROM reservations WHERE id=reservation_id) AS guests,note,items,total_cents,discount_cents,(SELECT name FROM promotions WHERE id=promotion_id) AS promotion,status,created_at,requested_at,accepted_at,due_at,cancel_reason FROM orders WHERE tenant_id=${tenantId()} AND (status IN ('NEW','PREPARING','READY') OR id IN (SELECT id FROM orders WHERE tenant_id=${tenantId()} ORDER BY created_at DESC LIMIT 200)) ORDER BY created_at DESC`,
   );
 
 const orderPatch = z
@@ -223,7 +239,7 @@ const orderPatch = z
 
 export async function moveOrder(change: z.infer<typeof orderPatch>, now = new Date()) {
   const [order] =
-    await sql`SELECT status,requested_at,accepted_at,due_at,cancel_reason,promotion_id FROM orders WHERE id=${change.id} AND tenant_id=${tenantId()}`;
+    await sql`SELECT status,requested_at,accepted_at,due_at,cancel_reason,promotion_id,reservation_id FROM orders WHERE id=${change.id} AND tenant_id=${tenantId()}`;
   if (!order) return 'missing' as const;
   if (change.from && change.from !== order.status) return 'stale' as const;
   const status = change.status ?? order.status;
@@ -239,6 +255,9 @@ export async function moveOrder(change: z.infer<typeof orderPatch>, now = new Da
   const reason = status === 'CANCELLED' ? (change.reason ?? order.cancel_reason) : '';
   await sql`UPDATE orders SET status=${status},accepted_at=${accepted},due_at=${due},cancel_reason=${reason} WHERE id=${change.id} AND tenant_id=${tenantId()}`;
   const refused = status === 'CANCELLED';
+  // Whoever cooks for a table means to have the guests: the booking is confirmed with its dishes.
+  if (order.reservation_id && !waiting && !refused)
+    await sql`UPDATE reservations SET status='confirmed' WHERE id=${order.reservation_id} AND status='pending' AND tenant_id=${tenantId()}`;
   if (refused !== (order.status === 'CANCELLED')) await countPromotion(order.promotion_id, refused ? -1 : 1);
   return 'ok' as const;
 }

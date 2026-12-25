@@ -9,6 +9,8 @@ export const settingsInput = z
     lead_minutes: z.number().int().min(0).max(525600),
     window_days: z.number().int().min(1).max(365),
     capacity_per_slot: z.number().int().min(1).max(3000).nullable(),
+    /** Whoever books may choose dishes for the table at once. */
+    preorder: z.boolean().default(false),
     schedule: z.array(z.array(z.tuple([time, time]).refine(([a, b]) => a < b)).max(4)).length(7),
   })
   .refine((x) => !x.reservations_enabled || x.schedule.some((day) => day.length));
@@ -26,9 +28,21 @@ export const bookingInput = z.object({
   party_size: z.number().int().min(1).max(30),
   note: z.string().trim().max(500).default(''),
 });
-export type Booking = z.infer<typeof bookingInput> & { id: string; status: z.infer<typeof bookingStatus> };
+export type Booking = z.infer<typeof bookingInput> & {
+  id: string;
+  status: z.infer<typeof bookingStatus>;
+  /** What the guests have ordered for their table. */
+  orders?: {
+    number: number;
+    status: string;
+    total_cents: number;
+    note: string;
+    items: { name: string; quantity: number; unitCents: number; note?: string; options?: { id: string; name: string; price_cents: number }[] }[];
+  }[];
+};
 export type Slots = {
   slots: { at: string; time: string; remaining: number }[];
   max_party: number;
   lastDate: string;
+  preorder?: boolean;
 };

@@ -264,7 +264,7 @@ Base path `/api/index?action=...`; JSON response trừ image. Cache-Control no-s
 | GET | menu | Public | Món đang bán, giá euro, image endpoint/URL |
 | GET | image, query id | Public | Byte ảnh món đang bán |
 | GET | promotions | Public | Tập ưu đãi tự áp đủ loại/mode cơ bản |
-| POST | orders | Public + limit | Validate, tính giá và lưu đơn |
+| POST | orders | Public + limit | Validate, tính giá và lưu đơn; `mode: booking` + id đặt bàn = món cho bàn đã đặt (tiệm bật trong cài đặt đặt bàn) |
 | GET | admin-summary, query date | Admin | Hour/status/count/total_cents |
 | GET/POST/PUT/PATCH | admin-menu | Admin | List/create/update/availability |
 | GET/POST | admin-categories | Admin | List/add; chưa có edit/delete/toggle |

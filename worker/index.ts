@@ -144,7 +144,7 @@ export class Restaurant extends DurableObject<Env> {
       if ((action === 'admin-push' || action === 'super-push') && body.hello) this.ctx.waitUntil(this.announce(async () => [hello(body as Device, action === 'super-push')]));
     }
     // Other opening hours, or an order that waits again: its times are new as well.
-    if ((action === 'admin-settings' || action === 'admin-orders') && request.method !== 'GET' && finalResponse.ok) this.ctx.waitUntil(this.announce());
+    if (['admin-settings', 'admin-orders', 'admin-reservations'].includes(action) && request.method !== 'GET' && finalResponse.ok) this.ctx.waitUntil(this.announce());
     this.recordMetric(finalResponse.status, Date.now()-startedAt);
     logRequest({requestId:finalResponse.headers.get('X-Request-ID') ?? '',method:request.method ?? '',action:query.action ?? '',status:finalResponse.status,durationMs:Date.now()-startedAt,ip:request.headers.get('CF-Connecting-IP') ?? undefined});
     return finalResponse;
