@@ -1,5 +1,7 @@
 # Thiên Long — tài liệu kỹ thuật website và đặt món v1
 
+> Cập nhật 2026-12-24: tài liệu này mô tả giai đoạn MySQL và chỉ còn để tra cứu. API nay chạy trên Cloudflare Worker với SQLite; `db/mysql/`, `scripts/migrate.ts`, `docker-compose.yml` và server Node đã bỏ. Cách chạy hiện tại: `../README.md`.
+
 > Cập nhật kiến trúc 2026-12-01: app đã tách thành hai repo `thienlong_frontend/` và `thienlong_backend/`. Backend chỉ phục vụ API trên 3001, frontend Vite trên 5174. Các mô tả server gộp/đường dẫn `ordering-web` bên dưới thuộc baseline trước refactor. Xem README ở mỗi repo và `../../docs/26-separate-repositories-v1.md` để biết cấu trúc mới; không dùng baseline cũ làm hướng dẫn deploy hiện tại.
 
 | Thuộc tính | Giá trị |

@@ -6,12 +6,11 @@ Transcribed full menu (Speisekarte, Stand 28.02.2026), 3 languages.
 - `menu-i18n.json` — source data: 38 categories, 348 items, each `name`/`desc`/variant-label as `{de,vi,en}`.
 - `menu-import.sql` — generated SQL (re-runnable) for the MySQL schema. **Regenerate, don't hand-edit.**
 
-Two backends consume this same source, with identical ids and prices:
+The Cloudflare Worker is what runs today. The MySQL import is left over from the Hostinger phase; its schema and migrations are gone from this repo.
 - **MySQL (Hostinger phase):** `scripts/import-menu.mjs` → `menu-import.sql`.
-- **Cloudflare Worker (current temp host):** `scripts/build-catalog.mjs` → `db/seed/catalog.json` (flat items + embedded i18n) and `db/seed/options.json` (`{groups,options,links}`). `worker/storage.ts` seeds these on install (migration v1) and refreshes older seeds (migrations v4–v7). Regenerate with `node scripts/build-catalog.mjs`, rebuild the Worker, then deploy.
+- **Cloudflare Worker (current host):** `scripts/build-catalog.mjs` → `db/seed/catalog.json` (flat items + embedded i18n) and `db/seed/options.json` (`{groups,options,links}`). `worker/storage.ts` seeds these on install (migration v1) and refreshes older seeds (migrations v4–v7). Regenerate with `node scripts/build-catalog.mjs`, rebuild the Worker, then deploy.
 
-## Import
-Run migrations first (`scripts/migrate.ts`), then:
+## Import into MySQL (old)
 
 ```bash
 # A) Offline: regenerate the SQL, then run it yourself

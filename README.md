@@ -1,61 +1,46 @@
 # thienlong_backend
 
-> **Lưu ý:** phần MySQL/Hostinger trong tài liệu này đã cũ. API hiện chạy trên Cloudflare Worker với SQLite trong Durable Object; cách kiểm tra và phát hành: `worker/README.md`.
+API của nền tảng đặt món nhiều tiệm. API chạy trên Cloudflare Worker, dữ liệu nằm trong SQLite của một Durable Object. Repo này không có giao diện: trang web, trang quản trị, bếp và superadmin ở repo frontend.
 
-API Node.js/TypeScript, MySQL 8.4, Zod và Sharp. Process chỉ phục vụ HTTP API, không có Vite/React và không phục vụ frontend.
+Cần Node >= 22 và npm. Không cần Docker hay database riêng.
 
-Yêu cầu Node >=22, npm; Docker chỉ cần khi chạy MySQL local. Repo có package.json/lockfile, tests, migrations và Git riêng. Lịch sử Git/origin cũ được giữ; chưa tạo repo GitHub mới hay push.
+## Chạy trên máy
 
-## Local
+Tạo file `.dev.vars` với ba biến dưới đây (Git bỏ qua file này):
 
-```powershell
+| Biến | Dùng để |
+| --- | --- |
+| `ADMIN_PASSWORD` | Mật khẩu đầu tiên của Thiên Long. Về sau vẫn phải giữ nguyên, vì nó được trộn vào mã băm của mọi mật khẩu quản trị |
+| `SESSION_SECRET` | Ký phiên đăng nhập. Chuỗi ngẫu nhiên, ít nhất 32 ký tự |
+| `PROVISION_SECRET` | Khoá vào superadmin. Chuỗi ngẫu nhiên, ít nhất 32 ký tự |
+
+```bash
 npm ci
-# Operator chuẩn bị .env.development.local theo .env.example.
-npm run db:up
-npm run db:migrate
-npm run dev
+npx wrangler dev --local --ip 127.0.0.1 --port 3001
 ```
 
-API: http://127.0.0.1:3001 ; liveness: `/health`; DB readiness: `/health/ready`. Migration là thao tác ghi DB, cần kiểm tra đúng môi trường trước khi chạy. Dev server không tự migrate.
+API ở `http://127.0.0.1:3001/api/index?action=...`. Thêm `&tenant=<slug>` để chọn tiệm; không có thì API chọn theo tên miền. Tên miền chưa gắn với tiệm nào thì nhận lỗi 404. Riêng máy của bạn, `pages.dev`, `workers.dev` và các tên miền của Thiên Long mở Thiên Long.
 
-```powershell
-npm run build
-npm test
+- Sửa code thì Worker tự nạp lại. Sửa `.dev.vars` thì phải chạy lại lệnh.
+- Migration trong `worker/storage.ts` tự chạy mỗi khi Worker khởi động. Viết xong hẳn và thử trên bản sao của database rồi mới lưu file.
+
+## Kiểm tra
+
+```bash
+npm run build        # kiểm tra kiểu
+npm test             # unit test
+npm run test:worker  # build Worker rồi chạy cả luồng trên database tạm, gồm nâng cấp từ database cũ
 ```
 
-Build ra `dist/api` và `dist/server`. Các endpoint `/api/index?action=...` giữ tương thích. API cho phép frontend origin rõ ràng qua FRONTEND_ORIGIN; không dùng `*` với cookie. Dev chỉ bind loopback, password policy local >=6; production >=12, cookie Secure.
+## Trong repo có gì
 
-## Production Hostinger VPS
+| Chỗ | Nội dung |
+| --- | --- |
+| `api/index.ts` | Nhận yêu cầu, kiểm tra đăng nhập, gọi đúng phần xử lý |
+| `server/` | Đơn hàng, thực đơn, cài đặt tiệm, bếp, đặt bàn, báo đơn, superadmin |
+| `worker/` | Worker, Durable Object và migration |
+| `db/seed/` | Thực đơn gốc của Thiên Long |
 
-1. Cài production dependencies trong repo backend: `npm ci --omit=dev` sau khi build ở môi trường build, hoặc `npm ci && npm run build` trên máy build.
-2. Copy build `dist/`, package.json/lockfile và chuẩn bị `.env.production` bằng operator/secret manager.
-3. `.env.production` phải có DATABASE_URL MySQL, ADMIN_PASSWORD >=12 ký tự, SESSION_SECRET >=32 và FRONTEND_ORIGIN là public origin chính xác.
-4. `npm start` chạy compiled API với production policy. Mặc định loopback 3001; chạy dưới service manager, reverse proxy HTTPS vào API.
-5. Frontend deploy `dist` của repo frontend riêng; không copy source frontend vào backend.
+Worker thay `server/db.ts` bằng `worker/storage.ts` và `server/image.ts` bằng `worker/image.ts` khi build (`worker/build.mjs`). Bản trong `server/` chỉ còn dùng để kiểm tra kiểu và chạy test.
 
-`db/` và `scripts/migrate.ts` cần mang theo nếu chạy migration tại VPS; migration hiện chạy qua tsx nên cần dev tooling hoặc migration job riêng. Không giả định `npm ci --omit=dev` chạy được `db:migrate`.
-
-Không dùng `tsx watch` hoặc Vite để phục vụ production. Graceful shutdown chờ request hoàn tất, đóng pool, có deadline 10 giây. Cấu hình TLS MySQL, backup/restore và service manager cần hoàn tất trước cutover.
-
-## Deploy hai process qua Nginx
-
-```nginx
-server {
-    # Mẫu phần routing; operator cấu hình listen 443, certificate và domain thực tế.
-    root /var/www/thienlong_frontend/dist;
-    index index.html;
-    client_max_body_size 256k;
-
-    location /api/ {
-        proxy_pass http://127.0.0.1:3001;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-}
-```
-
-Đây là routing mẫu, chưa phải cấu hình TLS triển khai thực tế. Không mở port MySQL ra Internet. Không gửi env thật vào frontend build, tài liệu hoặc Git.
+Phát hành: `worker/README.md`. Kế hoạch nhiều tiệm và việc còn lại: `docs/KE-HOACH-MULTI-TENANT.md`. Các file khác trong `docs/` là tài liệu của những giai đoạn trước (Vercel, MySQL, Hostinger), giữ lại để tra cứu.
